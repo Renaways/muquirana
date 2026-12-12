@@ -1,0 +1,9 @@
+[Unit]
+Description=Dispara a checagem do resumo quinzenal todo dia (a rota só envia nos dias 1 e 15)
+
+[Timer]
+OnCalendar=*-*-* 08:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

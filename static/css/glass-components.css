@@ -1,0 +1,1703 @@
+/* ============================================================================
+   LIQUID GLASS — componentes
+   ----------------------------------------------------------------------------
+   Re-skin de TODAS as classes que os views geram (.card, .btn, .input, .row,
+   #tabbar, .fab, .dialog, #toast, .stat-grid, .tag, .seg, .notif-*, ...).
+   Os seletores são exatamente os que os views já emitiam — nenhum JS precisou
+   mudar pra trocar o tema, e é isso que mantém a troca reversível.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   0. Casca: tudo transparente pra que o fundo vivo (.app-bg) apareça e o vidro
+      tenha o que refratar. Sem isso o #app opaco bloqueia todo o efeito.
+   ------------------------------------------------------------------------- */
+#app {
+  z-index: 1;
+  background: transparent;
+  max-width: 460px;
+}
+.view { background: transparent; }
+.scr-scroll {
+  /* O padding de baixo tem que acompanhar a safe area: a tabbar flutuante é
+     ancorada em bottom + env(safe-area-inset-bottom), então num iPhone com
+     indicador de home ela sobe ~34px e comeria o fim da lista. */
+  padding: 14px 16px calc(108px + env(safe-area-inset-bottom, 0px));
+  /* Sem scroll-behavior:smooth aqui de propósito: o router.js faz
+     scroller.scrollTop = 0 ao trocar de view, e com scroll suave isso vira uma
+     animação visível de "voltar ao topo" em cima do conteúdo da tela nova. */
+}
+.view.has-fab .scr-scroll { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+
+@media (min-width: 520px) {
+  body { background: transparent; display: block; }
+  #app {
+    box-shadow: none;
+    border-left: none;
+    border-right: none;
+  }
+}
+
+/* Helper de borda especular. Usa mask-composite pra desenhar só um anel de 1px
+   com gradiente — não dá pra fazer isso com `border` (borda não aceita
+   gradiente) nem com outline. É esse anel que faz o olho ler "vidro". */
+.card::after,
+.dialog::after,
+.tabbar-shell::after,
+.fab::after,
+#toast::after,
+.stat-grid > div::after,
+.empty-state::after,
+.notif-card::after,
+.btn-primary::after,
+.btn-secondary::after,
+.month-nav::after,
+.ajustes-grupo::after,
+.seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   1. Header — barra de vidro fixa no topo de cada view
+   ------------------------------------------------------------------------- */
+.scr-header {
+  position: relative;
+  z-index: 20;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--color-divider);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04)),
+              var(--glass-scrim-chrome);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+          backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+}
+.scr-kicker {
+  font: 600 10.5px/1 var(--font-body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  opacity: 0.95;
+}
+.scr-header h3 {
+  margin: 3px 0 0;
+  font-size: 25px;
+  letter-spacing: -0.032em;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+   2. Cards — a superfície de vidro principal
+   ------------------------------------------------------------------------- */
+.card {
+  position: relative;
+  gap: 10px;
+  padding: 15px 16px;
+  border-radius: var(--radius-card);
+  background: var(--glass-fill), var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+  transition: transform 0.4s var(--ease-ios), background 0.3s var(--ease-ios);
+}
+.card + .card { margin-top: 12px; }
+.card-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-accent) 82%, white);
+}
+.card-title {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+.card-body { font-size: 13.5px; opacity: 0.72; }
+
+/* .elev-* eram sombras chapadas; no vidro viram níveis de profundidade. */
+.elev-sm { box-shadow: var(--glass-shadow-sm); }
+.elev-md { box-shadow: var(--glass-shadow); }
+.elev-lg { box-shadow: var(--glass-shadow-lg); }
+
+/* ---------------------------------------------------------------------------
+   3. Grade de estatísticas — de "grid com gap fake de borda" para ladrilhos
+   ------------------------------------------------------------------------- */
+.stat-grid {
+  gap: 10px;
+  background: transparent;
+  margin-bottom: 14px;
+}
+.stat-grid > div {
+  position: relative;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--glass-fill), var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+}
+.stat-grid .stat-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  color: var(--color-neutral-400);
+}
+.stat-grid .stat-value {
+  font: 700 19px/1.15 var(--font-heading);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums; /* dígitos alinhados, como no iOS */
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   4. Botões — cápsulas de vidro
+   ------------------------------------------------------------------------- */
+.btn {
+  position: relative;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: -0.01em;
+  padding: 9px 16px;
+  /* Retângulo arredondado, não cápsula: os botões de ação largos (ex. "Atualizar
+     cotações") quebram em duas linhas e viravam pílulas altas e bojudas. Cápsula
+     fica só onde o conteúdo é sempre de uma linha: tabbar, tags, seg, toast. */
+  border-radius: var(--radius-md);
+  border: none;
+  transition: transform 0.25s var(--ease-ios), background 0.25s var(--ease-ios),
+              box-shadow 0.25s var(--ease-ios);
+}
+.btn:active { transform: scale(0.955); }
+
+.btn-primary {
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--color-accent) 90%, white) 0%,
+    var(--color-accent) 55%,
+    color-mix(in srgb, var(--color-accent) 82%, black) 100%
+  );
+  color: #fff;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 38%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn-primary::after { background: var(--glass-rim-accent); }
+.btn-primary:hover { background: var(--color-accent); filter: brightness(1.07); }
+.btn-primary:active { filter: brightness(0.94); }
+
+.btn-secondary {
+  background: var(--glass-fill), var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  color: var(--color-text);
+  box-shadow: var(--glass-shadow-sm);
+}
+.btn-secondary:hover { background: var(--glass-fill-strong), var(--glass-scrim-card); }
+.btn-secondary:active { background: rgba(255, 255, 255, 0.17); }
+
+.btn-ghost {
+  color: color-mix(in srgb, var(--color-accent) 70%, white);
+  padding-inline: 10px;
+}
+.btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+
+.btn-icon {
+  width: 38px; height: 38px; padding: 0;
+  border-radius: 50%;
+}
+.btn-block {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  margin-top: 8px;
+}
+.btn-danger {
+  color: var(--color-negativo-forte);
+  background: rgba(255, 90, 70, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 94, 0.28);
+}
+.btn-danger:hover { background: rgba(255, 90, 70, 0.18); }
+.btn:disabled { opacity: 0.35; }
+
+/* ---------------------------------------------------------------------------
+   5. Campos — vidro "afundado" (o inverso do card: escuro por dentro)
+   ------------------------------------------------------------------------- */
+.field > label {
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: var(--color-neutral-400);
+}
+.input, select.input, textarea.input {
+  min-height: 42px;
+  padding: 10px 13px;
+  font-size: 15px; /* 15px+ evita o zoom automático do Safari iOS ao focar */
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--glass-fill-sunken);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.25s var(--ease-ios), box-shadow 0.25s var(--ease-ios);
+}
+.input:hover { border-color: rgba(255, 255, 255, 0.2); }
+.input:focus, .input:focus-visible {
+  border-color: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3),
+              0 0 0 3.5px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  outline: none;
+}
+select.input {
+  -webkit-appearance: none; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-neutral-400) 50%),
+                    linear-gradient(135deg, var(--color-neutral-400) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 51%, calc(100% - 12px) 51%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+}
+
+/* Segmentado — trilho de vidro com "pastilha" deslizante, igual iOS */
+.seg {
+  position: relative;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 2px;
+  background: var(--glass-fill-sunken);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+}
+.seg-opt {
+  border-radius: var(--radius-pill);
+  padding: 7px 15px;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: color 0.25s var(--ease-ios), background 0.3s var(--ease-ios);
+}
+.seg-opt + .seg-opt { border-left: none; }
+.seg-opt:has(input:checked) {
+  background: var(--glass-fill-strong);
+  color: var(--color-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.seg-opt:not(:has(input:checked)) { color: var(--color-neutral-400); }
+.seg-opt:not(:has(input:checked)):hover { background: rgba(255, 255, 255, 0.05); }
+
+/* ---------------------------------------------------------------------------
+   6. Linhas de lista, badges e tags
+   ------------------------------------------------------------------------- */
+.row {
+  padding: 12px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+.badge {
+  width: 40px; height: 40px;
+  font: 700 12.5px var(--font-body);
+  letter-spacing: -0.01em;
+  /* Brilho especular por cima da cor da marca (que vem inline de badge-color.js,
+     por isso o realce é box-shadow em vez de background). */
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4),
+              inset 0 -6px 12px rgba(0, 0, 0, 0.2),
+              0 3px 10px rgba(0, 0, 0, 0.3);
+}
+.tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+}
+.tag-accent {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  color: color-mix(in srgb, var(--color-accent) 55%, white);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+.tag-neutral {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--color-neutral-200);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.tag-outline {
+  background: transparent;
+  color: color-mix(in srgb, var(--color-accent) 60%, white);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.tag-strike {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-neutral-500);
+}
+
+/* ---------------------------------------------------------------------------
+   7. Navegação de mês — cápsula de vidro
+   ------------------------------------------------------------------------- */
+.month-nav {
+  position: relative;
+  padding: 5px 6px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill), var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+}
+.month-nav button {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  align-items: center; justify-content: center;
+  transition: background 0.25s var(--ease-ios), transform 0.25s var(--ease-ios);
+}
+.month-nav button:hover { background: rgba(255, 255, 255, 0.1); }
+.month-nav button:active { transform: scale(0.9); }
+.month-nav .month-label {
+  font: 650 15.5px var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+/* ---------------------------------------------------------------------------
+   8. FAB — botão de vidro colorido, flutuando acima da tabbar
+   ------------------------------------------------------------------------- */
+.fab-dock { z-index: 40; }
+.fab {
+  position: absolute;
+  right: 18px;
+  /* Acima da tabbar flutuante. O env() é obrigatório aqui: a tabbar fica em
+     12px + safe-area, e num iPhone (safe area ~34px) o topo dela sobe pra ~108px
+     — um `bottom: 96px` fixo colocaria o FAB por baixo dela. */
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: 56px; height: 56px;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-accent) 88%, white) 0%,
+    var(--color-accent) 50%,
+    color-mix(in srgb, var(--color-accent) 78%, black) 100%
+  );
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-accent) 45%, transparent),
+              0 4px 12px rgba(0, 0, 0, 0.4),
+              inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.35s var(--ease-ios), box-shadow 0.35s var(--ease-ios);
+}
+.fab::after { background: var(--glass-rim-accent); }
+.fab:hover {
+  background: var(--color-accent);
+  filter: brightness(1.08);
+  transform: scale(1.06);
+}
+.fab:active { transform: scale(0.92); }
+
+/* ---------------------------------------------------------------------------
+   9. Tab bar — a peça-assinatura do Liquid Glass: cápsula flutuante, conteúdo
+      passando por baixo, e uma "pastilha" líquida atrás do item ativo.
+      O hook é [aria-current="page"], que o tabbar.js já emite.
+   ------------------------------------------------------------------------- */
+#tabbar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: auto;
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: none;
+  background: transparent;
+  pointer-events: none;
+  z-index: 50;
+}
+/* A cápsula de vidro é o SHELL, não a fileira: ao tocar em "Mais" ela cresce e
+   revela uma segunda fileira dentro do mesmo material, em vez de abrir outra
+   tela. É por isso que fundo, blur e sombra vivem aqui e não em .tabbar-row. */
+.tabbar-shell {
+  position: relative;
+  pointer-events: auto;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06)),
+              var(--glass-scrim-chrome);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+          backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+  box-shadow: var(--glass-shadow);
+  /* Fechada é uma pílula; aberta, um retângulo bem arredondado — uma pílula de
+     124px de altura viraria um estádio esquisito.
+     Mas o raio NÃO acompanha a altura: interpolando junto, os quadros do meio
+     mostram uma barra ainda baixa com raio quase de pílula, e o olho lê isso
+     como lentidão. Ele salta pro valor final no instante do clique (duração 0).
+     Ao FECHAR o salto é adiado até a altura terminar, senão o inverso acontece:
+     a barra ainda alta viraria um estádio por uma fração de segundo. */
+  transition: border-radius 0s var(--ease-ios) var(--tabbar-dur);
+}
+.tabbar-shell.expandido {
+  border-radius: 30px;
+  transition: border-radius 0s;
+}
+
+.tabbar-row {
+  height: 62px;
+  width: 100%;
+}
+
+/* Fileira secundária. A altura é fixa (e não auto) porque height:auto não é
+   animável — e 62px é exatamente a altura de uma .tabbar-row, então as duas
+   fileiras ficam idênticas. */
+.tabbar-more {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height var(--tabbar-dur) var(--ease-ios),
+              opacity 0.18s var(--ease-ios);
+}
+.tabbar-shell.expandido .tabbar-more {
+  height: 62px;
+  opacity: 1;
+}
+.tabbar-more-row {
+  display: flex;
+  width: 100%;
+  height: 62px;
+  /* Divisória só entre as fileiras, pra elas não lerem como uma massa só. */
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* "Mais" aberto usa o mesmo realce do item ativo. O stroke do ícone é atributo
+   de apresentação no <svg> (icons.js), e qualquer regra CSS ganha dele — por
+   isso dá pra recolorir sem re-renderizar o ícone. A legenda precisa de
+   !important porque a cor dela vem inline do tabbar.js. */
+.tabbar-shell.expandido [data-tab="mais"]::before {
+  content: "";
+  position: absolute;
+  top: 7px; left: 50%;
+  width: 46px; height: 30px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--color-accent) 32%, transparent),
+    color-mix(in srgb, var(--color-accent) 15%, transparent)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  z-index: -1;
+  transform: translateX(-50%);
+}
+.tabbar-shell.expandido [data-tab="mais"] svg { stroke: var(--color-accent); }
+.tabbar-shell.expandido [data-tab="mais"] .label {
+  color: var(--color-accent) !important;
+  font-weight: 700 !important;
+}
+
+/* FAB sai de cena enquanto a barra está aberta: ela cresce pra cima e passaria
+   por cima dele, deixando meio botão à mostra. Escolher um destino e criar um
+   lançamento também não são ações que competem. */
+body.tabbar-expandida .fab {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+}
+.tabbar-btn {
+  position: relative;
+  gap: 4px;
+  /* min-width:0 é o que iguala as cinco abas. Sem ele o flex item usa
+     min-width:auto e não encolhe abaixo do próprio texto: "Investimentos" (a
+     legenda mais longa) inchava aquela aba pra 73px contra 66px das outras,
+     deixando a barra torta e a legenda colada nas bordas da pastilha. */
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  transition: transform 0.3s var(--ease-ios);
+  z-index: 1;
+}
+.tabbar-btn:active { transform: scale(0.9); }
+.tabbar-btn span.label {
+  /* 9px é ditado pela legenda mais longa: "Investimentos" mede ~67,6px a 9,5px
+     numa célula de 67,8px — cabia por 0,2px, ou seja, encostava nas bordas. A 9px
+     com tracking negativo sobra ~2px de cada lado. */
+  font-size: 9px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition: color 0.3s var(--ease-ios);
+}
+/* Pastilha líquida do item ativo.
+   Envolve só o ÍCONE, não o item inteiro: com 5 abas em 375px cada célula tem
+   ~66px, e "Investimentos" não cabe dentro de uma pastilha desse tamanho por
+   mais que se reduza a fonte. Ancorar no ícone (largura fixa) faz o realce ficar
+   idêntico nas cinco abas e deixa a legenda livre pra ocupar a célula inteira. */
+.tabbar-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 46px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--color-accent) 32%, transparent),
+    color-mix(in srgb, var(--color-accent) 15%, transparent)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3),
+              0 3px 10px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  z-index: -1;
+  transform: translateX(-50%);
+  animation: tab-pop 0.42s var(--ease-ios);
+}
+/* O translateX(-50%) precisa estar nos dois keyframes: a animação sobrescreve a
+   propriedade transform inteira, e sem ele a pastilha salta pra direita. */
+@keyframes tab-pop {
+  from { transform: translateX(-50%) scale(0.7); opacity: 0; }
+  to   { transform: translateX(-50%) scale(1);   opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   10. Modais — folha de vidro pesada
+   ------------------------------------------------------------------------- */
+/* Folha (sheet) que sobe de baixo, não card no meio da tela: é o formato que o
+   iOS usa pra qualquer formulário ou confirmação, e o que mais faltava aqui. */
+.dialog-backdrop {
+  display: flex;
+  align-items: flex-end;      /* cola no rodapé em vez de centralizar */
+  justify-content: center;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+          backdrop-filter: blur(14px) saturate(130%);
+  animation: dlg-fade 0.3s var(--ease-ios);
+}
+.dialog {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: 90vh;
+  gap: 14px;
+  /* O respiro extra embaixo é a safe area: a folha encosta na borda inferior da
+     tela, onde fica o indicador de home. */
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: rgba(38, 38, 44, 0.62);
+  -webkit-backdrop-filter: blur(44px) saturate(200%);
+          backdrop-filter: blur(44px) saturate(200%);
+  box-shadow: var(--glass-shadow-lg);
+  animation: sheet-in 0.42s var(--ease-ios);
+}
+/* Grabber — a barrinha que sinaliza "isto é uma folha, dá pra arrastar".
+   Como .dialog é flex column, o ::before vira o primeiro item da coluna. */
+.dialog::before {
+  content: "";
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.3);
+}
+@keyframes sheet-in { from { transform: translateY(100%); } }
+.dialog-title {
+  font-size: 20px;
+  letter-spacing: -0.028em;
+  font-weight: 700;
+}
+.dialog-actions { gap: 10px; margin-top: 6px; }
+@keyframes dlg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------------------------------------------------------------------------
+   11. Toast — cápsula de vidro
+   ------------------------------------------------------------------------- */
+#toast {
+  position: fixed;
+  /* Acima do FAB (bottom 96px + 56px de altura = topo em 152px), senão os dois se
+     sobrepõem — o FAB fica à direita e o toast é centralizado com max-width 90vw. */
+  bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+  max-width: min(320px, 86vw);
+  padding: 12px 20px;
+  font-size: 13.5px;
+  font-weight: 550;
+  /* 22px em vez de cápsula: com metade da altura de uma linha o efeito é o mesmo
+     de uma pílula, mas quando a mensagem quebra em duas linhas não vira lozango. */
+  border-radius: 22px;
+  background: rgba(50, 50, 58, 0.72);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+          backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  transition: opacity 0.3s var(--ease-ios), transform 0.4s var(--ease-ios);
+}
+#toast.error {
+  background: color-mix(in srgb, var(--color-accent) 55%, rgba(40, 20, 20, 0.7));
+}
+
+/* ---------------------------------------------------------------------------
+   12. Estados vazios / carregando
+   ------------------------------------------------------------------------- */
+.empty-state {
+  position: relative;
+  gap: 10px;
+  padding: 30px 18px;
+  border: none;
+  border-radius: var(--radius-card);
+  background: rgba(255, 255, 255, 0.045);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card));
+          backdrop-filter: blur(var(--glass-blur-card));
+}
+.empty-state::after { background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.03) 50%, rgba(255,255,255,.1)); }
+.empty-state span { font-size: 12.5px; color: var(--color-neutral-500); }
+.loading-hint { color: var(--color-neutral-500); font-size: 13.5px; }
+
+/* ---------------------------------------------------------------------------
+   13. Grupos da Carteira e central de notificações
+   ------------------------------------------------------------------------- */
+.grupo-ativos + .grupo-ativos { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.grupo-ativos > summary { border-radius: var(--radius-md); transition: background 0.25s var(--ease-ios); }
+.grupo-ativos > summary:hover { background: rgba(255, 255, 255, 0.05); }
+
+.notif-wrap { border-radius: var(--radius-md); margin-bottom: 10px; }
+.notif-acao { background: color-mix(in srgb, var(--color-accent-3) 55%, #123); }
+.notif-armado .notif-acao { background: var(--color-accent-3); }
+.notif-card {
+  position: relative;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09)),
+              var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+}
+.notif-badge {
+  background: var(--color-accent);
+  color: #fff;
+  font: 700 9.5px/16px var(--font-body);
+  min-width: 16px; height: 16px;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-accent) 50%, transparent),
+              inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* ---------------------------------------------------------------------------
+   14. Ajustes finos
+   ------------------------------------------------------------------------- */
+.hr { height: 1px; background: rgba(255, 255, 255, 0.09); }
+.text-muted { color: var(--color-neutral-400); }
+.privacy-value { font-variant-numeric: tabular-nums; }
+::selection { background: color-mix(in srgb, var(--color-accent) 40%, transparent); }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent); outline-offset: 3px; }
+
+/* Barra de rolagem escondida em todo lugar.
+   No desktop ela ocupava uma calha permanente na borda direita da coluna — um
+   risco vertical claro de ponta a ponta, encostado na cápsula de vidro, que
+   destoava de um app em formato de celular. O conteúdo continua rolando
+   normalmente por roda, trackpad, teclado e toque; o que sai é só o desenho.
+   Precisa das duas declarações: scrollbar-width é o padrão (Firefox) e o
+   pseudo-elemento é o caminho do WebKit/Blink. */
+.scr-scroll, .dialog {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scr-scroll::-webkit-scrollbar,
+.dialog::-webkit-scrollbar { width: 0; height: 0; }
+
+/* Transição de entrada das views. Só opacidade de propósito: o deslocamento
+   quem faz é a cascata dos filhos (seção 16); os dois juntos moviam a mesma
+   coisa duas vezes e a entrada ficava pastosa. */
+.view.active { animation: view-in 0.36s var(--ease-ios); }
+@keyframes view-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------------
+   15. Retoques em markup com estilo inline
+       Alguns elementos dos views nascem com style="" e sem classe (barras de
+       progresso de "Gastos por categoria", swatches da legenda do donut). Como
+       não dá pra alcançá-los por classe, o gancho é o próprio atributo style.
+       Só arredonda cantos: nada aqui muda cor, tamanho ou posição, então se o
+       markup mudar o efeito só some, sem quebrar layout.
+   ------------------------------------------------------------------------- */
+[style*="height:6px"] {
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.13) !important;
+}
+[style*="width:8px;height:8px"] { border-radius: 3px; }
+/* Barras verticais de "Rendimento por ativo no mês" (investimentos.js:162) — a
+   altura é dinâmica, então o gancho é o prefixo fixo do style. */
+[style*="width:100%;background:var(--color-accent"] { border-radius: 7px 7px 2px 2px; }
+
+/* Números grandes (saldo do mês, total investido) nascem com
+   font:800 34px var(--font-heading) inline — o peso 800 vem junto e não dá pra
+   sobrescrever a família sem o peso. Só alinhamos os dígitos. */
+.privacy-value, .stat-value { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+
+/* ---------------------------------------------------------------------------
+   16. Movimento
+       Um sistema, não efeitos avulsos: tudo usa a mesma curva (--ease-ios) e a
+       mesma ideia de "surgir de baixo". Só opacidade e transform — as duas
+       propriedades que o compositor anima sem recalcular layout, o que importa
+       aqui porque quase todo elemento na tela tem backdrop-filter em cima.
+
+       Todo keyframe usa fill-mode `backwards`, nunca `forwards`/`both`: assim o
+       estado final É o estado natural do elemento. Se uma animação for
+       interrompida, cancelada ou nem chegar a rodar, o conteúdo aparece normal
+       em vez de ficar preso invisível.
+   ------------------------------------------------------------------------- */
+
+@keyframes subir-e-surgir {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes surgir {
+  from { opacity: 0; }
+}
+
+/* — cascata do conteúdo —
+   Os filhos diretos de .scr-scroll são os cards/grades/linhas que cada view
+   monta. Entram em sequência, de cima pra baixo.
+   O escalonamento individual para no 7º item: telas como Patrimônio têm 29
+   linhas, e continuar somando 45ms deixaria a última entrando 1,3s depois da
+   primeira — o resto entra junto, no fim da cascata. */
+.scr-scroll > * { animation: subir-e-surgir var(--dur-entrada) var(--ease-ios) backwards; }
+.scr-scroll > *:nth-child(1) { animation-delay: 0ms; }
+.scr-scroll > *:nth-child(2) { animation-delay: calc(var(--passo-cascata) * 1); }
+.scr-scroll > *:nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.scr-scroll > *:nth-child(4) { animation-delay: calc(var(--passo-cascata) * 3); }
+.scr-scroll > *:nth-child(5) { animation-delay: calc(var(--passo-cascata) * 4); }
+.scr-scroll > *:nth-child(6) { animation-delay: calc(var(--passo-cascata) * 5); }
+.scr-scroll > *:nth-child(n+7) { animation-delay: calc(var(--passo-cascata) * 6); }
+
+/* — gráficos de linha —
+   O traço se desenha da esquerda pra direita. O gancho é o pathLength="1", que
+   só as polylines de gráfico carregam — ancorar na largura do viewBox era frágil
+   e de fato quebrou quando o gráfico de saldo passou de 300 pra 320 ao ganhar
+   eixos.
+
+   O `1` aqui é fração, não pixel: as polylines levam pathLength="1" no markup,
+   que normaliza o comprimento do traço pra uma unidade. Isso é o que faz o
+   desenho ser linear do começo ao fim.
+   Sem isso é preciso chutar um dasharray em pixels maior que o traço, e o chute
+   estraga o efeito: com dasharray 1200 num traço que mede 398, a linha terminava
+   de aparecer a 33% da animação e os 67% restantes eram tempo morto — lia como
+   um lampejo, não como um traço sendo desenhado. */
+svg polyline[pathLength="1"] {
+  stroke-dasharray: 1;
+  /* Única animação que NÃO usa --ease-ios, de propósito: aquela curva é uma
+     desaceleração forte (ótima pra painel que chega e assenta), e num traço ela
+     deixa a linha 78% pronta a 25% do tempo — arranque seco e depois rastejando.
+     Um traço tem que sair em velocidade quase constante, como uma caneta. */
+  animation: desenhar var(--dur-grafico) ease-out backwards;
+}
+@keyframes desenhar { from { stroke-dashoffset: 1; } }
+/* Área preenchida e pontos entram depois da linha, não junto. */
+svg:has(polyline[pathLength="1"]) polygon { animation: surgir 1.1s var(--ease-ios) 0.5s backwards; }
+svg:has(polyline[pathLength="1"]) circle { animation: surgir 0.5s var(--ease-ios) 1.2s backwards; }
+
+/* — donut da carteira — */
+svg[viewBox="0 0 120 120"] { animation: donut-entrada var(--dur-donut) var(--ease-ios) backwards; }
+@keyframes donut-entrada {
+  /* Giro de -110°: as fatias são desenhadas com stroke-dasharray inline, cada uma
+     com seu offset, então animar o traço delas por CSS destruiria as proporções.
+     Girar o SVG inteiro dá a leitura de varredura sem tocar nos valores. */
+  from { opacity: 0; transform: rotate(-110deg) scale(0.7); }
+  60%  { opacity: 1; }
+}
+
+/* — barras de "Rendimento por ativo" e de "Gastos por categoria" —
+   Crescem a partir da base / da esquerda. transform-origin é o que dá a direção. */
+[style*="width:100%;background:var(--color-accent"] {
+  transform-origin: bottom;
+  animation: crescer-vertical var(--dur-barra) var(--ease-ios) 0.2s backwards;
+}
+@keyframes crescer-vertical { from { transform: scaleY(0); opacity: 0; } }
+[style*="height:6px"] > div {
+  transform-origin: left;
+  animation: crescer-horizontal var(--dur-barra) var(--ease-ios) 0.25s backwards;
+}
+@keyframes crescer-horizontal { from { transform: scaleX(0); } }
+
+/* — grupos da Carteira — as linhas surgem ao abrir o <details> — */
+.grupo-ativos[open] > *:not(summary) {
+  animation: subir-e-surgir 0.42s var(--ease-ios) backwards;
+}
+
+/* — feedback de toque nas linhas clicáveis —
+   Só nas que são clicáveis: piscar uma linha inerte seria prometer uma ação que
+   não existe. O gancho é o cursor:pointer que os views já põem inline. */
+.row[style*="cursor:pointer"] { transition: background 0.2s var(--ease-ios); }
+.row[style*="cursor:pointer"]:active { background: rgba(255, 255, 255, 0.07); }
+
+/* — FAB entra depois do conteúdo — */
+.fab { animation: fab-entrada var(--dur-entrada) var(--ease-ios) 0.25s backwards; }
+@keyframes fab-entrada { from { opacity: 0; transform: scale(0.4); } }
+
+/* — contador do sino — */
+.notif-badge { animation: fab-entrada var(--dur-entrada) var(--ease-ios) 0.15s backwards; }
+
+/* — "Carregando…" pulsa em vez de ficar parado — */
+.loading-hint { animation: pulsar 1.4s ease-in-out infinite; }
+@keyframes pulsar { 50% { opacity: 0.4; } }
+
+/* Regra universal em vez de listar cada animação: qualquer coisa que eu
+   acrescentar depois já nasce coberta, sem precisar lembrar de vir aqui. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   17. Elementos do iOS
+       Padrões que o sistema da Apple usa e que faltavam aqui. Tudo por CSS
+       sobre o markup que os views já emitem — nenhum JS mudou.
+   ------------------------------------------------------------------------- */
+
+/* — lista agrupada (o formato de lista do iOS) —
+   No iOS uma sequência de linhas vira um bloco arredondado com fundo próprio, e
+   o separador é RECUADO até onde o texto começa, nunca colado na borda. Aqui as
+   linhas eram soltas sobre o fundo, com um fio de ponta a ponta.
+
+   Os cantos são arredondados só nas pontas de cada sequência. `:not(.row) + .row`
+   é o que detecta o início de uma sequência (uma linha logo depois de qualquer
+   coisa que não é linha, tipo um título de seção); `:has(+ :not(.row))` detecta o
+   fim. Sem isso, cada linha viraria um cartão isolado. */
+/* Descendente (.scr-scroll .row) e não filho direto (>): a Fatura do cartão
+   embrulha as linhas num <div>, então com o combinador de filho ela era a única
+   tela que ficava de fora do padrão. As linhas de <label class="row"> dos
+   formulários não são alcançadas porque vivem dentro de .dialog, fora do scroll.
+   A detecção de início e fim de sequência é entre IRMÃOS, então funciona em
+   qualquer nível de aninhamento. */
+.scr-scroll .row {
+  position: relative;
+  padding: 12px 14px;
+  border-bottom: none;   /* substituído pelo separador recuado abaixo */
+  background: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.075)),
+              var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+}
+.scr-scroll .row::after {
+  content: "";
+  position: absolute;
+  left: 14px; right: 0; bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+/* Recuo maior quando a linha tem ícone: o separador alinha com o texto, não com
+   o ícone (14 de padding + 40 do ícone + 12 do intervalo). */
+.scr-scroll .row:has(.badge)::after { left: 66px; }
+/* A última linha da sequência não leva separador. */
+.scr-scroll .row:last-child::after,
+.scr-scroll .row:has(+ :not(.row))::after { content: none; }
+
+/* Cantos: propriedades separadas de propósito. Numa linha que é sozinha as duas
+   regras se aplicam, e com `border-radius` cheio a segunda apagaria a primeira. */
+.scr-scroll .row:first-child,
+.scr-scroll :not(.row) + .row {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+.scr-scroll .row:last-child,
+.scr-scroll .row:has(+ :not(.row)) {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+/* — ícone de linha vira quadrado arredondado —
+   O círculo é padrão de avatar; o iOS usa quadrado arredondado (o formato de
+   ícone de app) pros ícones à esquerda de uma lista, como nos Ajustes. */
+.badge { border-radius: 11px; }
+
+/* — switch do iOS no lugar da caixinha de marcar —
+   51x31 é a medida real do controle no iOS, e verde quando ligado. */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+          appearance: none;
+  position: relative;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: background 0.3s var(--ease-ios);
+}
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 27px; height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s var(--ease-ios);
+}
+input[type="checkbox"]:checked { background: var(--color-accent-3); }
+input[type="checkbox"]:checked::after { transform: translateX(20px); }
+
+/* — grupos da Carteira no mesmo padrão de lista agrupada —
+   Eles são <details>, não .row, então ficavam de fora da regra acima: soltos
+   sobre o fundo, com fio de ponta a ponta. Mesma lógica de detecção de início e
+   fim de sequência. */
+.scr-scroll > .grupo-ativos {
+  position: relative;
+  /* !important porque o markup traz style="margin:2px 0" inline, e esses 2px
+     abriam fresta entre os blocos, desmanchando a leitura de bloco único. */
+  margin: 0 !important;
+  background: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.075)),
+              var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+}
+.scr-scroll > .grupo-ativos > summary { padding: 13px 14px !important; }
+/* Anula a divisória antiga de ponta a ponta e põe a recuada. */
+.grupo-ativos + .grupo-ativos { border-top: none; }
+.scr-scroll > .grupo-ativos:has(+ .grupo-ativos)::after {
+  content: "";
+  position: absolute;
+  left: 14px; right: 0; bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+.scr-scroll > .grupo-ativos:first-child,
+.scr-scroll > :not(.grupo-ativos) + .grupo-ativos {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+.scr-scroll > .grupo-ativos:last-child,
+.scr-scroll > .grupo-ativos:has(+ :not(.grupo-ativos)) {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+/* Ativos dentro de um grupo aberto: sem fundo próprio (herdam o do bloco) e com
+   o mesmo separador recuado. */
+/* .scr-scroll na frente só pra empatar em especificidade com
+   `.scr-scroll .row:first-child` — sem isso o raio de canto daquela regra vencia
+   e sobrava um arredondamento fantasma nas linhas de dentro do grupo. */
+.scr-scroll .grupo-ativos > .row {
+  position: relative;
+  padding: 11px 14px;
+  border-bottom: none;
+  /* Sem fundo próprio: o bloco de vidro é o <details> em volta, e uma segunda
+     camada por cima clarearia essas linhas em relação às demais. */
+  background: none;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  border-radius: 0;
+}
+.scr-scroll .grupo-ativos > .row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 14px; right: 0; bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* — paisagem —
+   Em pé o app é uma coluna de 460px, que é o certo. Deitado, essa mesma coluna
+   deixava dois terços da tela vazios e o header parecia uma faixa cortada no
+   meio. Numa viewport baixa e larga (celular deitado) a coluna solta a largura.
+   O teto de altura é o que distingue "celular deitado" de "janela de desktop",
+   onde a coluna estreita continua sendo o certo. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #app { max-width: 100%; }
+  .scr-scroll { padding-left: 22px; padding-right: 22px; }
+}
+
+/* — carrossel dos gráficos —
+   Empilhados, os três gráficos ocupavam três telas de rolagem antes da lista de
+   ativos, que é o conteúdo principal. Aqui deslizam na horizontal, um por vez.
+   O encaixe é do CSS (scroll-snap); o JS só acende o ponto correspondente. */
+.carrossel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* Sem isto o gesto horizontal no carrossel prende a rolagem vertical da tela
+     quando o dedo desliza um pouco de lado. */
+  overscroll-behavior-x: contain;
+  margin-bottom: 8px;
+}
+.carrossel::-webkit-scrollbar { width: 0; height: 0; }
+.carrossel-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+}
+/* Os cards nascem com margin-bottom inline; dentro do carrossel isso vira folga
+   morta embaixo do trilho. */
+.carrossel-slide > .card { margin-bottom: 0 !important; height: 100%; }
+
+.carrossel-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.carrossel-pontos .ponto {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.3s var(--ease-ios), width 0.3s var(--ease-ios);
+}
+.carrossel-pontos .ponto.ativo {
+  width: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+/* — folha nascendo de um botão —
+   Quando openModal recebe `origem` (o "+"), a folha não sobe do rodapé: ela se
+   expande a partir do botão que a abriu, que é como o iOS liga um controle ao
+   painel que ele produz. O deslocamento vem do JS em --origem-dx/dy, medido
+   entre os centros dos dois elementos (ver nascerDe em ui.js). */
+.dialog.da-origem {
+  animation: folha-da-origem 0.5s var(--ease-ios);
+  transform-origin: center;
+}
+@keyframes folha-da-origem {
+  from {
+    opacity: 0;
+    transform: translate(var(--origem-dx, 0), var(--origem-dy, 0)) scale(0.12);
+  }
+}
+
+/* — faixa de resumo por grupo —
+   Cards pequenos no topo, um por categoria, com nome e subtotal. Rolam na
+   horizontal porque a quantidade de categorias é imprevisível: numa fatura com
+   doze categorias, empilhar viraria uma tela inteira antes da lista. */
+.grupos-resumo {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  /* Compensa o padding lateral do scroll pra faixa sangrar até a borda da tela —
+     assim fica evidente que há mais coisa pro lado. */
+  margin: 0 -16px 16px;
+  padding: 2px 16px;
+  /* Sem isto o encaixe ignora o padding e alinha o primeiro card na borda do
+     scrollport: a faixa nascia rolada 16px e o primeiro card encostava na lateral
+     da tela, desalinhado de todo o resto do conteúdo. */
+  scroll-padding-left: 16px;
+}
+.grupos-resumo::-webkit-scrollbar { width: 0; height: 0; }
+
+.grupo-card {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 116px;
+  padding: 11px 13px;
+  border: none;
+  border-radius: 16px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-body);
+  background: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.075)),
+              var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+  transition: transform 0.25s var(--ease-ios), background 0.25s var(--ease-ios);
+}
+.grupo-card:active { transform: scale(0.96); }
+.grupo-card-nome {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-neutral-400);
+  white-space: nowrap;
+}
+.grupo-card-valor {
+  font: 700 16px var(--font-heading);
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.grupo-card-qtd {
+  font-size: 10.5px;
+  color: var(--color-neutral-600);
+}
+
+/* Título do grupo na lista: agora só o nome, já que o valor subiu pro card. */
+.grupo-titulo {
+  margin: 18px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* — janela centralizada —
+   Variante de openModal({ centralizado: true }). A folha de baixo é o certo pra
+   formulário; pra uma lista curta de ações, uma janela no meio da tela evita o
+   percurso do olho até o rodapé e de volta. */
+.dialog-backdrop.centralizado {
+  align-items: center;
+  padding: 18px;
+}
+.dialog-backdrop.centralizado .dialog {
+  width: min(360px, 100%);
+  border-radius: var(--radius-sheet);
+  padding: 18px 18px 20px;
+  animation: janela-entra 0.42s var(--ease-ios);
+}
+/* Sem grabber: não é uma folha arrastável. */
+.dialog-backdrop.centralizado .dialog::before { content: none; }
+@keyframes janela-entra {
+  from { opacity: 0; transform: scale(0.88); }
+}
+
+/* Lista de ações dentro da janela. */
+.acoes-lista { display: flex; flex-direction: column; gap: 6px; }
+.acao-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  font: 600 14.5px var(--font-body);
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.2s var(--ease-ios), transform 0.2s var(--ease-ios);
+}
+.acao-item:hover { background: rgba(255, 255, 255, 0.11); }
+.acao-item:active { transform: scale(0.975); }
+.acao-item svg { flex: none; opacity: 0.75; }
+
+/* — título de seção do Dashboard —
+   Separa "o mês" de "o ano". Sem um rótulo explícito, cards de escopos
+   diferentes empilhados leem como se fossem todos do mesmo período. */
+.secao-titulo {
+  margin: 26px 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-neutral-400);
+}
+
+/* Linha DENTRO de um card não vira bloco agrupado: o card já é o bloco de vidro,
+   e uma segunda camada por cima lê como card dentro de card. Vale pros extremos
+   do ano no Dashboard e pra qualquer lista que um card venha a conter. */
+.scr-scroll .card .row {
+  background: none;
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.scr-scroll .card .row::after { left: 0; }
+.scr-scroll .card .row:last-child::after { content: none; }
+
+/* ---------------------------------------------------------------------------
+   18. Tela de Ajustes — lista agrupada do iOS
+       A tela de Configurações era a mais destoante do tema: campos soltos
+       flutuando sobre o fundo, títulos em laranja competindo entre si e cada
+       ação virando um botão de vidro de largura inteira — cinco blocos
+       empilhados que liam como cinco cartões, não como uma lista de opções.
+
+       O formato certo é o "inset grouped list", que é o que os Ajustes do iOS
+       usam do primeiro item ao último: seções com um título cinza discreto em
+       cima, as linhas dentro de UM bloco arredondado (e não uma por bloco), fio
+       recuado até onde o texto começa, ícone quadrado colorido à esquerda, e o
+       texto de explicação embaixo do bloco — nunca antes dele.
+
+       A seção 17 já faz isso pras telas que emitem .row; aqui as classes são
+       próprias (.ajuste-*) porque estas linhas têm três formas que .row não
+       tem: campo de texto embutido, linha de ação e linha destrutiva.
+   ------------------------------------------------------------------------- */
+
+.ajustes-secao { margin-bottom: 22px; }
+
+/* Título da seção: cinza, e não o laranja de .card-kicker. Numa tela com seis
+   seções o acento vira ruído — no iOS o destaque é do conteúdo, não do rótulo. */
+.ajustes-titulo {
+  margin: 0 0 7px 14px;   /* alinhado com o padding interno das linhas */
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-neutral-400);
+}
+
+/* O bloco de vidro é o GRUPO, não a linha: é o que faz várias opções lerem como
+   uma lista só. overflow:hidden é o que recorta a primeira e a última linha nos
+   cantos, sem precisar de raio em cada uma. */
+.ajustes-grupo {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.075)),
+              var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+}
+
+/* Explicação da seção. Vem DEPOIS do bloco (no iOS é sempre rodapé, nunca
+   cabeçalho): antes, ela empurrava a lista pra baixo e o olho lia o texto
+   corrido antes de saber a que ele se referia. */
+.ajustes-nota {
+  margin: 7px 14px 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--color-neutral-600);
+}
+
+/* — a linha —
+   Serve pra <div>, <label>, <button> e <a>: o reset de border/background/font é
+   o que faz os quatro ficarem idênticos. */
+.ajuste-linha {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;   /* 44pt é o alvo de toque mínimo do iOS */
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  transition: background 0.2s var(--ease-ios);
+}
+button.ajuste-linha,
+a.ajuste-linha,
+label.ajuste-linha { cursor: pointer; }
+button.ajuste-linha:active,
+a.ajuste-linha:active { background: rgba(255, 255, 255, 0.08); }
+label.ajuste-linha:focus-within { background: rgba(255, 255, 255, 0.05); }
+.ajuste-linha:disabled { opacity: 0.5; cursor: default; }
+
+/* Fio entre linhas, desenhado no topo da linha de baixo (assim a última nunca
+   fica com um fio solto encostado no canto do bloco). */
+/* O segundo seletor cobre o caso em que a lista está embrulhada num <div> que o
+   JS re-renderiza inteiro (os meses dos índices): a linha de ação que vem
+   depois dele não é irmã das linhas de dentro, e sem isso ficaria sem fio. */
+.ajuste-linha + .ajuste-linha::before,
+.ajustes-grupo > * + .ajuste-linha::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 14px; right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+/* Fio recuado até onde o texto começa (14 de padding + 30 do ícone + 12 do
+   intervalo) — mas só quando AS DUAS linhas têm ícone. No grupo dos índices, em
+   que doze linhas de mês não têm e só a de ação tem, recuar o fio o deixaria
+   pendurado no meio do nada; rente a 14px ele segue alinhado com os meses. */
+.ajuste-linha:has(.ajuste-icone) + .ajuste-linha:has(.ajuste-icone)::before { left: 56px; }
+
+/* — ícone —
+   Quadrado arredondado colorido, o mesmo formato dos Ajustes do iOS (e o mesmo
+   que .badge já usa nas outras telas). A cor vem de --tint, definido inline na
+   linha, com o degradê e o brilho especular por cima. */
+.ajuste-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--tint, var(--color-accent)) 92%, white) 0%,
+    var(--tint, var(--color-accent)) 58%,
+    color-mix(in srgb, var(--tint, var(--color-accent)) 82%, black) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+              inset 0 -5px 10px rgba(0, 0, 0, 0.18),
+              0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.ajuste-icone svg { display: block; }
+
+/* — textos —
+   .ajuste-texto embrulha título + legenda; .ajuste-rotulo sozinho é o caso de
+   linha simples. Ele só estica quando NÃO há campo ao lado — com campo, quem
+   ocupa a sobra é o campo, senão o texto digitado ficaria espremido. */
+.ajuste-texto { flex: 1; min-width: 0; }
+.ajuste-rotulo {
+  display: block;
+  font: 500 15px/1.25 var(--font-body);
+  letter-spacing: -0.015em;
+}
+.ajuste-linha:not(:has(.ajuste-campo)) > .ajuste-rotulo { flex: 1; min-width: 0; }
+.ajuste-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--color-neutral-500);
+}
+.ajuste-sub.destaque { color: color-mix(in srgb, var(--color-accent) 75%, white); }
+
+/* Valor à direita (usuário, estado). Trunca em vez de quebrar: uma linha de
+   lista do iOS é sempre de uma linha só. */
+.ajuste-valor {
+  flex: none;
+  max-width: 55%;
+  font-size: 14.5px;
+  color: var(--color-neutral-400);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* — campo embutido —
+   Sem moldura, alinhado à direita, ocupando a sobra da linha: no iOS o campo é
+   a própria linha, e não uma caixa dentro dela. O 15px também é o piso que
+   evita o zoom automático do Safari ao focar. */
+.ajuste-campo {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font: 500 15px var(--font-body);
+  color: var(--color-text);
+  text-align: right;
+}
+.ajuste-campo::placeholder { color: var(--color-neutral-600); font-weight: 400; }
+
+/* Colunas de número (CDI/IPCA). Largura mínima igual nas duas pra que os
+   valores fiquem numa coluna reta de cima a baixo da lista. */
+.ajuste-metricas { display: flex; flex: none; gap: 14px; }
+.ajuste-metrica { min-width: 58px; text-align: right; }
+.ajuste-metrica b {
+  display: block;
+  font: 650 14px/1.15 var(--font-heading);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ajuste-metrica span {
+  display: block;
+  font: 600 9.5px/1.4 var(--font-body);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-neutral-600);
+}
+
+/* Linha de ação: rótulo no acento, como o "Ativar" / "Verificar agora" do iOS.
+   Fica no fim do grupo a que pertence, e não como botão avulso depois dele. */
+.ajuste-acao > .ajuste-rotulo {
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-accent) 72%, white);
+}
+
+/* Linha destrutiva: sozinha no grupo, centralizada e vermelha — o formato que o
+   iOS usa pra "Sair", "Apagar conta" e afins. */
+.ajuste-perigo {
+  justify-content: center;
+  font: 600 15px var(--font-body);
+  color: var(--color-negativo-forte);
+}
+.ajuste-perigo:active { background: rgba(255, 90, 70, 0.12); }
+
+/* Seta de navegação. */
+.ajuste-seta { flex: none; display: flex; opacity: 0.55; }
+
+/* Rodapé da tela — no iOS o fim dos Ajustes carrega a identificação do app. */
+.ajustes-rodape {
+  margin: 26px 0 0;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-neutral-600);
+}
+
+/* Dentro de uma folha o grupo não leva vidro próprio: a folha JÁ é o vidro, e
+   uma segunda camada por cima lê como cartão dentro de cartão (mesma regra que
+   a seção 17 aplica a .card .row). */
+.dialog .ajustes-grupo {
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+  box-shadow: none;
+}
+.dialog .ajustes-grupo::after { content: none; }
+/* Dentro da folha o recuo de 14px do rodapé se soma ao padding dela e o texto
+   descolava do bloco; aqui basta o respiro do próprio bloco. */
+.dialog .ajustes-nota { margin-inline: 2px; }
+
+/* — folha com lista longa —
+   Por padrão .dialog é o elemento que rola (base.css), e com uma lista de doze
+   linhas isso levava embora a pega e o título junto com o conteúdo — some a
+   âncora que diz onde a folha começa. Com esta classe a folha para de rolar e
+   quem rola é só o corpo, com o cabeçalho e os botões fixos nas pontas.
+   O min-height:0 é obrigatório: sem ele um item de flex se recusa a encolher
+   abaixo do conteúdo, a folha estoura os 90vh e nada rola. */
+.dialog.folha-rolavel { overflow: hidden; }
+.dialog.folha-rolavel .dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Sem isto, chegar ao fim da lista continua a rolagem na tela por baixo. */
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.dialog.folha-rolavel .dialog-body::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ---------------------------------------------------------------------------
+   14. Busca — a camada de vidro da tela #busca
+   A estrutura (flex/grid/espaçamento) está em layout.css; aqui só entram cor,
+   raio, sombra e material, como no resto deste arquivo.
+   ------------------------------------------------------------------------- */
+.busca-filtros-btn { border-radius: var(--radius-md); }
+.busca-contador {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.filtro-painel.aberto {
+  position: relative;
+  padding: 14px 14px 4px;
+  border-radius: var(--radius-card);
+  background: var(--glass-fill), var(--glass-scrim-card);
+  -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+          backdrop-filter: blur(var(--glass-blur-card)) saturate(var(--glass-sat));
+  box-shadow: var(--glass-shadow-sm);
+}
+.filtro-bloco > label, .filtro-bloco > div > label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+}
+
+/* Chip = a mesma cápsula sunken do .seg, mas cada uma liga/desliga sozinha
+   (multi-seleção), então o estado ligado precisa de contraste próprio em vez do
+   "indicador que desliza" de um segmentado. */
+.chip {
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--glass-fill-sunken);
+  color: var(--color-neutral-300);
+  transition: background 0.22s var(--ease-ios), color 0.22s var(--ease-ios), border-color 0.22s var(--ease-ios);
+}
+.chip:hover { background: rgba(255, 255, 255, 0.08); }
+.chip.on {
+  background: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  color: var(--color-accent-300);
+}
+.chips-ativos .chip { padding-right: 9px; }
+
+.busca-aviso {
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-neutral-400);
+}
+.busca-secao b { color: var(--color-text); font-weight: 700; }
+.busca-sub { color: var(--color-neutral-600); }
+.busca-row .badge { flex: none; }
+
+.busca-quebra {
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.045);
+  overflow: hidden;
+}
+.busca-quebra > summary { color: var(--color-neutral-300); }
+.busca-quebra[open] > summary { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.quebra-nome { color: var(--color-neutral-300); }
+.quebra-nome span { color: var(--color-neutral-600); font-size: 11px; }
+.quebra-barra { border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); }
+.quebra-barra i { border-radius: inherit; background: var(--color-accent-500); }
+.quebra-barra i.neg { background: var(--color-negativo); }
+.quebra-seta { color: var(--color-neutral-500); transition: transform 0.22s var(--ease-ios); }
+.busca-quebra[open] .quebra-seta { transform: rotate(90deg); }
+
+/* Duas linhas de itens secundários = o dobro da altura aberta. Continua sendo um
+   valor FIXO e não auto: height:auto não anima, e a transição de abertura da
+   barra depende dela (ver .tabbar-more). */
+.tabbar-shell.expandido:has(.tabbar-more-row.duas-linhas) .tabbar-more { height: 124px; }
+.tabbar-shell.expandido:has(.tabbar-more-row.tres-linhas) .tabbar-more { height: 186px; } /* PJ: 7 itens */
+.quebra-cabecalho { color: var(--color-neutral-400); border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+
+/* ============================================================================
+   19. Cor de destaque — Configurações → Aparência
+   ----------------------------------------------------------------------------
+   As bolinhas não usam var(--color-accent) pra nada: cada uma mostra a SUA cor,
+   e a marca de selecionada é um anel neutro. Se o anel fosse do acento, ele
+   mudaria junto com a prévia e a bolinha marcada perderia o contorno no exato
+   momento em que ela é a cor escolhida.
+   ========================================================================== */
+.cores-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 10px;
+}
+.cor-opcao {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  /* O anel de seleção mora aqui e não na bolinha: assim ele cresce por fora, sem
+     comer a área colorida (que é o que se está escolhendo). */
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 0.18s var(--ease-ios), transform 0.18s var(--ease-ios);
+}
+.cor-opcao span {
+  display: block;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.cor-opcao:active { transform: scale(0.92); }
+.cor-opcao.on { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
+
+/* Bolinha da linha de trás, mostrando a cor em vigor ao lado do nome dela. */
+.amostra-cor {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  margin-left: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* <input type="color"> nativo é um retângulo cinza com borda em toda plataforma.
+   Some com a moldura e deixa só o quadrado de cor, no tamanho das outras linhas. */
+.ajuste-cor {
+  width: 44px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ajuste-cor::-webkit-color-swatch-wrapper { padding: 0; }
+.ajuste-cor::-webkit-color-swatch { border: none; border-radius: 8px; }
+.ajuste-cor::-moz-color-swatch { border: none; border-radius: 8px; }
+
+/* ============================================================================
+   20. Primeiro uso (#view-onboarding) — a tela de boas-vindas
+   ============================================================================
+   Reaproveita a lista agrupada da seção 18 inteira (as classes .ajustes- e
+   .ajuste- de lá): o que nasce aqui é só a MOLDURA da etapa — ícone grande,
+   pontinhos de progresso e o rodapé de navegação. Manter o miolo idêntico ao de Configurações não é
+   economia de CSS: as duas linhas de Aparência que a pessoa toca aqui são
+   exatamente as que ela vai reencontrar depois, e a tela ensina onde as coisas
+   moram enquanto configura.
+   ------------------------------------------------------------------------- */
+
+/* Ícone, pontinhos e contagem num bloco só. A cascata de entrada do .scr-scroll
+   anima FILHO DIRETO por filho direto (seção 16): soltos, os três subiam em
+   tempos diferentes e a abertura da etapa parecia desmontar antes de montar. */
+.onb-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 0 22px;
+}
+
+/* Mesmo material do .ajuste-icone, em escala de capa — é o mesmo objeto visual
+   que vai reaparecer pequeno dentro da lista logo abaixo. */
+.onb-hero {
+  display: grid;
+  place-items: center;
+  width: 60px; height: 60px;
+  border-radius: 19px;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--tint, var(--color-accent)) 92%, white) 0%,
+    var(--tint, var(--color-accent)) 58%,
+    color-mix(in srgb, var(--tint, var(--color-accent)) 82%, black) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+              inset 0 -8px 16px rgba(0, 0, 0, 0.18),
+              0 6px 18px rgba(0, 0, 0, 0.34);
+}
+
+.onb-passos { display: flex; align-items: center; gap: 6px; }
+.onb-passo {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--color-neutral-700);
+  transition: width 0.3s var(--ease-ios), background 0.3s var(--ease-ios);
+}
+.onb-passo.feito { background: color-mix(in srgb, var(--color-accent) 50%, transparent); }
+/* O ponto da etapa atual vira traço em vez de só mudar de cor: num tema em que
+   tudo é translúcido, a diferença de cor sozinha some contra o fundo vivo. */
+.onb-passo.atual {
+  width: 18px;
+  border-radius: 3px;
+  background: var(--color-accent);
+}
+
+.onb-contagem {
+  font: 600 10.5px/1 var(--font-body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+}
+
+/* O parágrafo de abertura da etapa: mais claro que a .ajustes-nota (que é
+   rodapé de bloco) porque aqui ele é o texto que explica a etapa inteira. */
+.onb-intro {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-neutral-300);
+}
+.onb-intro b { color: var(--color-text); font-weight: 600; }
+
+/* — o rodapé —
+   Cápsula flutuante, e não faixa sangrada de ponta a ponta: sem tabbar na tela,
+   a cápsula é a linguagem que o app já usa pra "controle que passa por cima do
+   conteúdo", e ela funciona igual no modo desktop, onde quem rola é a .view e
+   uma faixa com margem negativa escaparia do miolo centralizado.
+
+   `margin-top:auto` + `position:sticky` é o par que resolve os dois casos: com
+   etapa curta, o auto empurra o rodapé pro fim da tela; com etapa longa, o
+   sticky o mantém visível enquanto o resto rola por baixo. */
+.onb-rodape {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04)),
+              var(--glass-scrim-chrome);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+          backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat-chrome));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+/* O botão de avançar ocupa a sobra: com "Voltar" do lado ele fica maior, e
+   sozinho ele é a largura inteira. */
+.onb-rodape .btn-primary { flex: 1; min-width: 140px; justify-content: center; }
+.onb-rodape .btn-block { flex-basis: 100%; justify-content: center; }
+
+/* Quem rola vira flex pra o margin-top:auto do rodapé ter o que empurrar, e o
+   respiro de baixo encolhe: os 108px do padrão existem pra livrar a tabbar
+   flutuante, que nesta tela não está na tela. */
+#view-onboarding .scr-scroll {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+}

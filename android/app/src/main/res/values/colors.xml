@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- As cores do ícone do app, todas num lugar só: mudar a cara do ícone é
+         mudar aqui, sem tocar em desenho nenhum.
+
+         Elas NÃO acompanham a cor de destaque escolhida em Configurações →
+         Aparência: aquilo é preferência da conta, gravada no banco e trocável a
+         qualquer momento, e o ícone é assado no APK na hora de compilar.
+
+         O disco é o cinza do PNG de origem (icon/), com o mesmo degradê de cima
+         pra baixo. Pra deixá-lo na cor da marca — o coral que o ícone do PWA
+         usa em static/icon.svg —, troque as duas linhas do disco por
+         #F2492A / #C71F06. -->
+    <color name="ic_launcher_disco_topo">#6E6E6E</color>
+    <color name="ic_launcher_disco_base">#3F4041</color>
+    <color name="ic_launcher_cifrao">#FFFFFF</color>
+
+    <!-- Só aparece nos cantos que a máscara do launcher NÃO recorta em círculo
+         (o squircle do One UI, por exemplo). É o preto do app. -->
+    <color name="ic_launcher_background">#141416</color>
+</resources>

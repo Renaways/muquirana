@@ -1,0 +1,7 @@
+[Unit]
+Description=Controle Financeiro — resumo quinzenal via Telegram (a rota decide se hoje é dia 1 ou 15)
+After=controle-financeiro.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/controle-financeiro-v3/deploy/notificar.sh resumo_quinzenal

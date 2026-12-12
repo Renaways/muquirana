@@ -1,0 +1,221 @@
+/* ============================================================================
+   COFRE — tokens do tema padrão (chave "aurora", que nunca muda: é o valor
+   gravado em config.tema_ui). Redesenho de dez/2026.
+   ----------------------------------------------------------------------------
+   Grafite frio em vez de preto puro, superfícies separadas por FIO de 1px em vez
+   de blocos cinza, raio contido e UM acento: latão. Cor é reservada a duas
+   coisas — dado (gráficos, verde entrou / vermelho saiu) e a ação principal.
+   Tudo o que o resto do CSS precisa está aqui como token; aurora-components.css
+   não deve ter cor literal fora da seção de material.
+   O acento é claro, então texto sobre ele usa --color-on-accent (escuro).
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap');
+
+:root {
+  /* — tipografia —
+     Geist: grotesca de desenho técnico, números estreitos e legíveis, e tem
+     algarismos tabulares (tnum), que é o que mantém colunas de valores alinhadas.
+     Sem rede, cai na fonte do sistema sem quebrar nada. */
+  --font-body: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-body);
+  --font-heading-weight: 600;
+
+  /* Escala (px). Cinco degraus de texto e três de número; nada fora disto. */
+  --fs-micro: 11px;     /* legenda de eixo, contagem */
+  --fs-rot: 12.5px;     /* rótulo, sub-linha */
+  --fs-corpo: 14px;
+  --fs-item: 15px;      /* título de linha, valor de linha */
+  --fs-titulo: 17px;    /* título de bloco/folha */
+  --fs-num-m: 22px;
+  --fs-num-g: 30px;
+  --fs-num-xg: 40px;    /* o número da tela */
+
+  /* Espaço: base 4. */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-8: 32px;
+
+  /* — superfícies — quatro degraus, opacos, frios (matiz 225°). */
+  --color-bg: #0e0f11;
+  --sup-1: #17181b;   /* card, grupo de lista */
+  --sup-2: #1f2024;   /* campo, botão secundário, chip */
+  --sup-3: #292a2f;   /* pressionado, trilho de barra */
+  --sup-folha: #15161a;
+  --nav-bg: rgba(14, 15, 17, 0.86);
+  --color-surface: var(--sup-1);
+  --fio: rgba(255, 255, 255, 0.07);        /* contorno de superfície */
+  --fio-forte: rgba(255, 255, 255, 0.12);  /* contorno em hover/foco */
+  --color-divider: var(--fio);
+  --linha: rgba(255, 255, 255, 0.055);     /* separador entre linhas de lista */
+
+  /* — texto — */
+  --color-text: #eeece6;
+  --txt-2: #a19d94;
+  --txt-3: #6f6c65;
+
+  /* Os views passam var(--color-neutral-XXX) INLINE; redefinir aqui os alcança. */
+  --color-neutral-100: #ffffff;
+  --color-neutral-200: #e4e5e8;
+  --color-neutral-300: #c6c8cd;
+  --color-neutral-400: #9a9ca4;
+  --color-neutral-500: #7d7f87;
+  --color-neutral-600: #80828a;
+  --color-neutral-700: #24262b;
+  --color-neutral-800: #1a1b1f;
+  --color-neutral-900: #0b0c0e;
+
+  /* — acento: latão — */
+  --color-accent: #d4af6a;
+  --color-accent-300: #e8cf98;
+  --color-accent-400: #dcbc80;   /* traço dos gráficos de linha */
+  --color-accent-500: #d4af6a;
+  --color-accent-600: #b8944f;
+  --color-accent-700: #8a6d36;
+  --color-accent-800: #4d3d1f;
+  --color-accent-900: #241d10;
+  --color-on-accent: #17130a;
+  --acc-claro: #e2c48a;
+  --acc-escuro: #b8944f;
+  --acc-veu: rgba(212, 175, 106, 0.13);
+
+  /* — semântica: só estas dizem se o número é bom ou ruim — */
+  --color-positivo: #4fc285;
+  --color-positivo-forte: #46b87a;
+  --color-negativo: #f0786a;
+  --color-negativo-forte: #e8685a;
+  --color-atencao: #e5b454;
+
+  /* — dado: matizes bem separados, saturação contida — */
+  --dado-contas: #e08a68;        /* terracota */
+  --dado-cartao: #8aa0e6;        /* ardósia */
+  --dado-assinaturas: #b593dc;   /* lavanda */
+  --dado-sobra: #4fc285;
+  --color-accent-2: #8fa4e0;     /* patrimônio / IPCA */
+  --color-accent-2-400: #a6b7e8;
+  --color-accent-2-500: #8fa4e0;
+  --color-accent-3: #67c2ae;     /* fundos */
+  --color-accent-3-400: #85cfbf;
+  --color-accent-3-500: #67c2ae;
+  --color-accent-3-700: #24574d;
+
+  /* Cartão "metal": grafite escovado com um reflexo frio. */
+  --metal: linear-gradient(125deg, #17181c 0%, #1d1f24 45%, #2c2e35 75%, #1a1b20 100%);
+
+  /* desktop.css */
+  --desktop-veu: none;
+  --desktop-hover: var(--sup-2);
+
+  /* — raios: contidos, maiores por fora que por dentro — */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-card: 14px;
+  --radius-grupo: 14px;
+  --radius-sheet: 18px;
+  --radius-icone: 10px;
+  --radius-pill: 999px;
+
+  /* — movimento: curto, sem rebote — */
+  --ease-one: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-one-forte: cubic-bezier(0.3, 1.15, 0.5, 1);
+  --ease-ios: var(--ease-one);
+  --tabbar-dur: 0.24s;
+  --dur-entrada: 0.42s;
+  --passo-cascata: 40ms;
+  --dur-grafico: 1.1s;
+  --dur-donut: 0.9s;
+  --dur-barra: 0.7s;
+
+  /* Apelidos que desktop.css cobra pelo nome. */
+  --glass-fill-strong: linear-gradient(var(--sup-2), var(--sup-2));
+  --glass-scrim-card: var(--sup-1);
+
+  /* Sombra só no que flutua; tingida no matiz do fundo, não preto puro. */
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(3, 4, 8, 0.55);
+  --shadow-lg: 0 24px 60px rgba(3, 4, 8, 0.7);
+}
+
+/* Sem acento (protótipo de dez/2026): a ação principal, a seleção e o item ativo
+   são a TINTA do texto — clara no escuro, escura no claro. Cor fica pro dado. As
+   variáveis apontam pra outras, então valem nos dois modos sem repetir. */
+:root {
+  --color-accent: var(--color-text);
+  --color-accent-500: var(--color-text);
+  --color-accent-600: var(--txt-2);
+  --color-accent-400: var(--dado-sobra);   /* traço dos gráficos de linha: verde, como no protótipo */
+  --color-accent-300: var(--dado-sobra);
+  --color-accent-700: rgb(var(--ink-rgb) / 0.3);
+  --color-accent-800: rgb(var(--ink-rgb) / 0.14);
+  --color-accent-900: rgb(var(--ink-rgb) / 0.06);
+  --color-on-accent: var(--color-bg);
+  --dado-cdi: #8aa0e6; --dado-tesouro: #d9b45c; --dado-ipca: #e08a68;
+  --dado-fundos: #5fbfb3; --dado-rv: #b593dc; --dado-outros: #9c978c;
+  --acc-claro: var(--color-text);
+  --acc-escuro: var(--txt-2);
+  --acc-veu: rgb(var(--ink-rgb) / 0.08);
+}
+
+/* Tema CLARO (Configurações → Aparência → Modo): os mesmos nomes, outros valores,
+   tirados do protótipo aprovado. Nada no CSS ou no JS sabe qual está ativo. A escala
+   neutra é INVERTIDA: os views usam --color-neutral-100 como "texto" e -700/-800
+   como "fundo de ícone", então no claro o 100 é o mais escuro. */
+[data-tema="claro"] {
+  color-scheme: light;
+  --ink-rgb: 22 21 15;
+  --color-bg: #f6f4ef;
+  --sup-1: #ffffff;
+  --sup-2: #efece5;
+  --sup-3: #e4e0d6;
+  --sup-folha: #f6f4ef;
+  --nav-bg: rgba(246, 244, 239, 0.9);
+  --fio: #e6e1d7;
+  --fio-forte: #d6d0c3;
+  --linha: #ebe6dc;
+  --color-text: #16150f;
+  --txt-2: #6b675e;
+  --txt-3: #9a958a;
+  --color-neutral-100: #16150f;
+  --color-neutral-200: #2b2922;
+  --color-neutral-300: #4a473f;
+  --color-neutral-400: #6b675e;
+  --color-neutral-500: #8a857a;
+  --color-neutral-600: #9a958a;
+  --color-neutral-700: #e6e1d7;
+  --color-neutral-800: #efece5;
+  --color-neutral-900: #f6f4ef;
+  --color-positivo: #1f7a4d;
+  --color-positivo-forte: #1f7a4d;
+  --color-negativo: #b4432f;
+  --color-negativo-forte: #b4432f;
+  --color-atencao: #a8761c;
+  --dado-contas: #c8734f;
+  --dado-cartao: #5d72b8;
+  --dado-assinaturas: #8c6bb1;
+  --dado-sobra: #2f8a5e;
+  --dado-cdi: #5d72b8; --dado-tesouro: #c49a3c; --dado-ipca: #c8734f;
+  --dado-fundos: #3e8e86; --dado-rv: #8c6bb1; --dado-outros: #7a7468;
+  --color-accent-2: #5d72b8;
+  --color-accent-2-400: #5d72b8;
+  --color-accent-2-500: #5d72b8;
+  --color-accent-3: #3e8e86;
+  --color-accent-3-400: #3e8e86;
+  --color-accent-3-500: #3e8e86;
+  --metal: linear-gradient(125deg, #ffffff 0%, #f7f5f0 45%, #ebe7de 75%, #f9f8f4 100%);
+  --desktop-hover: var(--sup-2);
+  --shadow-md: 0 8px 24px rgba(40, 32, 15, 0.12);
+  --shadow-lg: 0 24px 60px rgba(40, 32, 15, 0.22);
+}
+
+body {
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  letter-spacing: -0.006em;
+}
+
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--color-bg);
+}
+.app-blob { display: none; }

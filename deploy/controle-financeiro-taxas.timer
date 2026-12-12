@@ -1,0 +1,12 @@
+[Unit]
+Description=Atualiza CDI/IPCA do mês corrente algumas vezes ao dia (BCB só publica depois das 10h)
+
+[Timer]
+OnCalendar=*-*-* 10:05:00
+OnCalendar=*-*-* 12:00:00
+OnCalendar=*-*-* 15:00:00
+OnCalendar=*-*-* 17:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

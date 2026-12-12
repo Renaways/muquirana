@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Muquirana</string>
+
+    <!-- A tela de bloqueio (MainActivity.criarVeu). São os únicos textos do app
+         que não vêm do HTML: quando o véu está de pé, a WebView ainda não pode
+         aparecer, então não há de onde tirá-los. -->
+    <string name="tranca_bloqueado">Bloqueado</string>
+    <string name="tranca_desbloquear">Desbloquear</string>
+</resources>

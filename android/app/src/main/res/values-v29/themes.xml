@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DayNight: é o tema da Activity que a WebView usa pra responder prefers-color-scheme.
+         Com um tema escuro fixo, o modo "Automático" do app ficava escuro mesmo com o celular no claro. -->
+    <!-- Só "Theme.DeviceDefault.DayNight" é público (não existe a variante .NoActionBar):
+         a barra de título sai pelos dois itens abaixo. -->
+    <style name="TemaApp" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

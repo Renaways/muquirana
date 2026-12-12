@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="{{ tema_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="{% if tema_ui == 'glass' %}#07070a{% else %}#0e0f11{% endif %}">
+<title>Muquirana</title>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<!-- A mesma pilha de CSS da casca (index.html): sem ela o login parecia outro app. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+{%- if tema_ui == 'aurora' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/aurora-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/aurora-components.css') }}">
+{%- else %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass-components.css') }}">
+{%- endif %}
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100dvh; margin: 0;
+         padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+         background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); }
+  .login-box { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--e-6, 24px); }
+  .login-marca { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .login-selo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+                background: var(--sup-1, #17181b); box-shadow: inset 0 0 0 1px var(--fio, rgba(255,255,255,.07));
+                color: var(--color-accent); }
+  .login-kicker { font-size: var(--fs-micro, 11px); letter-spacing: .14em; text-transform: uppercase; color: var(--txt-3, #6f6c65); font-weight: 600; }
+  .login-titulo { margin: 4px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+  .login-sub { margin: 4px 0 0; font-size: var(--fs-corpo, 14px); color: var(--txt-2, #a19d94); }
+  .login-cartao { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px;
+                  background: var(--sup-1, #17181b); box-shadow: inset 0 0 0 1px var(--fio, rgba(255,255,255,.07)); }
+  .login-cartao label { display: block; font-size: var(--fs-rot, 12.5px); color: var(--txt-2, #a19d94); margin-bottom: 6px; }
+  .login-cartao .input { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border: 0; border-radius: 10px;
+                         background: var(--sup-2, #1f2024); color: var(--color-text); font: inherit; font-size: 15px;
+                         box-shadow: inset 0 0 0 1px var(--fio, rgba(255,255,255,.07)); outline: none; }
+  .login-cartao .input:focus { box-shadow: inset 0 0 0 1px var(--color-accent); }
+  .login-cartao .btn { height: 48px; margin-top: 4px; border: 0; border-radius: 10px; cursor: pointer; justify-content: center;
+                       background: var(--color-accent); color: var(--color-on-accent, #fff); font: inherit; font-size: 15px; font-weight: 600; }
+  .login-erro { padding: 10px 12px; border-radius: 10px; font-size: 13px; color: var(--color-negativo, #e5484d);
+                background: color-mix(in srgb, var(--color-negativo, #e5484d) 12%, transparent); }
+  .login-rodape { margin: 0; font-size: var(--fs-rot, 12.5px); text-align: center; color: var(--txt-3, #6f6c65); }
+  .login-rodape a { color: var(--txt-2, #a19d94); text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+  <div class="login-box">
+    <div class="login-marca">
+      <div class="login-selo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+      </div>
+      <div>
+        <div class="login-kicker">Muquirana</div>
+        <h1 class="login-titulo">{% if tem_credenciais %}Bem-vindo de volta{% else %}Bem-vindo{% endif %}</h1>
+        <p class="login-sub">{% if tem_credenciais %}Entre com sua conta.{% else %}Crie o usuário e a senha deste aparelho.{% endif %}</p>
+      </div>
+    </div>
+
+    {% if erro %}<div class="login-erro">{{ erro }}</div>{% endif %}
+
+    <form method="POST" class="login-cartao">
+      <div>
+        <label for="usuario">Usuário</label>
+        <input class="input" id="usuario" name="usuario" placeholder="usuario" autocomplete="username" autocapitalize="none" required autofocus>
+      </div>
+      <div>
+        <label for="senha">Senha</label>
+        <input class="input" id="senha" name="senha" type="password" placeholder="••••••••" autocomplete="{{ 'new-password' if not tem_credenciais else 'current-password' }}" required>
+      </div>
+      {% if not tem_credenciais %}
+      <div>
+        <label for="confirmar_senha">Confirmar senha</label>
+        <input class="input" id="confirmar_senha" name="confirmar_senha" type="password" placeholder="••••••••" autocomplete="new-password" required>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-block">
+        {% if tem_credenciais %}Entrar{% else %}Criar conta{% endif %}
+      </button>
+    </form>
+    <p class="login-rodape">
+      Seus dados ficam só neste aparelho. <a href="/privacidade">Política de privacidade</a>
+    </p>
+  </div>
+</body>
+</html>

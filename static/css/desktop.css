@@ -1,0 +1,672 @@
+/* ============================================================================
+   MODO DESKTOP / iPad
+   ----------------------------------------------------------------------------
+   Última camada da pilha (ver o cabeçalho de glass-tokens.css): tokens → base →
+   layout → glass-tokens → glass-components → ESTE. Como as outras, ela só
+   sobrescreve — nenhum seletor novo é inventado do lado do JS, com uma exceção
+   documentada (.tabbar-marca, a marca do topo da barra lateral, que o tabbar.js
+   emite escondida no celular). Tirar o <link> deste arquivo do index.html devolve
+   o app de coluna de celular em qualquer tela, sem mais nada pra desfazer.
+
+   O problema que ela resolve: o app nasceu como uma coluna de 460px, que é o
+   certo no celular e vira uma tira estreita no meio de um monitor de 1440px —
+   dois terços da tela ficavam só com o fundo de blobs.
+
+   São três formatos, e a fronteira entre eles não é o "dispositivo" (que o CSS
+   não sabe) e sim o espaço disponível:
+
+     • celular   (< 768px)  — nada muda, é o app original.
+     • iPad      (≥ 768px)  — a coluna solta a largura e o conteúdo passa a ser
+                              centralizado por padding; a barra inferior vira uma
+                              cápsula flutuante centrada. Continua sendo uma
+                              interface de toque, então a barra continua embaixo,
+                              onde o polegar alcança — é o que o próprio iPadOS
+                              faz em retrato.
+     • desktop   (≥ 1024px E ≥ 600px de altura) — a barra inferior VIRA A BARRA
+                              LATERAL, com os onze destinos visíveis de uma vez,
+                              e o conteúdo ocupa o resto. O teto de largura é o
+                              que distingue "janela de verdade" de celular
+                              deitado (um iPhone 16 Pro Max deitado tem 956px);
+                              o piso de altura evita empilhar onze itens numa
+                              janela baixa demais pra eles.
+   ========================================================================== */
+
+/* Largura útil do conteúdo, por tela. Não é um valor só porque as telas não têm
+   a mesma natureza: um Dashboard de cards ganha com largura (cabem duas colunas),
+   uma lista de lançamentos não — linha de 1200px com o valor lá na ponta direita
+   obriga o olho a atravessar a tela pra ligar descrição e número.
+   Fica fora das media queries de propósito: é só uma variável, inerte até que
+   uma regra lá embaixo a use. */
+.view { --largura-conteudo: 880px; }
+#view-dashboard      { --largura-conteudo: 1180px; }
+#view-investimentos  { --largura-conteudo: 1240px; } /* três gráficos lado a lado: abaixo disso a legenda do donut trunca em "Renda..." */
+#view-configuracoes  { --largura-conteudo: 1080px; }
+#view-busca          { --largura-conteudo: 1000px; }
+#view-simulacao      { --largura-conteudo: 760px; }
+#view-onboarding     { --largura-conteudo: 620px; } /* boas-vindas: coluna de leitura, não painel */
+
+/* Monitor ultrawide: os tetos acima foram escolhidos pensando em 1440–1920, e
+   num 2560 eles deixam 565px de margem de cada lado. Aqui cada tela ganha um
+   degrau — não o dobro, porque o limite não é o monitor e sim a leitura: numa
+   linha de lista larga demais a descrição fica de um lado e o valor do outro, e
+   o olho tem que atravessar a tela pra ligar os dois. */
+@media (min-width: 1800px) {
+  .view { --largura-conteudo: 1040px; }
+  /* 1440 e não mais: em 1580 cabem 4 colunas, e a seção do ano (4 cards, um
+     deles bem alto) equilibra em 3 — a quarta coluna ficava vazia e a seção
+     parecia terminar no meio da tela. Com 1440 são 3 colunas nas duas seções. */
+  #view-dashboard      { --largura-conteudo: 1440px; }
+  #view-investimentos  { --largura-conteudo: 1360px; }
+  #view-configuracoes  { --largura-conteudo: 1300px; }
+  #view-busca          { --largura-conteudo: 1200px; }
+  #view-simulacao      { --largura-conteudo: 860px; }
+  #view-onboarding     { --largura-conteudo: 680px; }
+}
+
+/* As duas peças que o tabbar.js emite pensando na barra lateral. Nascem
+   escondidas: no celular a barra é a de baixo, e nela não há espaço nem pra
+   legenda inteira nem pra marca. */
+.tabbar-marca,
+.tabbar-lateral,
+.tabbar-btn .label-longa { display: none; }
+
+/* ---------------------------------------------------------------------------
+   0. Celular que não reporta largura de celular
+      Bug real, visto num Galaxy S23 Ultra: bordas enormes dos dois lados e tudo
+      minúsculo no meio, enquanto num S25 Ultra o mesmo app ficava certo.
+
+      A causa não é o aparelho, é a unidade. O que o CSS enxerga não são os
+      pixels do painel e sim a viewport em px de CSS, que o Android deriva da
+      densidade configurada em Tela → Tamanho da tela. No "tamanho pequeno" um
+      celular de 1440px físicos passa a reportar ~690px de CSS em vez dos ~410px
+      de um celular comum — e aí a coluna de 460px do app, que preenchia a tela
+      inteira no S25, vira uma tira de 460 num quadro de 690, com 230px de fundo
+      sobrando. Cada elemento continua do mesmo tamanho em px, mas agora há mais
+      px de CSS por centímetro de tela: daí a sensação de "botões minúsculos".
+
+      Por isso o corte NÃO pode ser só de largura (um `min-width: 768px` não pega
+      690px, e mesmo que pegasse, largura sozinha não distingue celular de
+      janela). Ponteiro grosso + retrato é o que identifica "isto é uma tela de
+      toque na mão de alguém", e nela o app ocupa a largura toda, seja qual for a
+      densidade — que é o comportamento que o S25 já tinha por acidente, por ter
+      exatamente a largura da coluna.
+   ------------------------------------------------------------------------- */
+@media (pointer: coarse) and (orientation: portrait) {
+  #app { max-width: none; }
+}
+
+/* Acima de ~560px de CSS o respiro de 16px do celular vira um fio: ele foi
+   escolhido pra uma tela de 375px, onde vale 4% da largura, e num quadro de
+   690px vale 2%. */
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 560px) {
+  .scr-header, .scr-scroll { padding-inline: 22px; }
+}
+
+/* ---------------------------------------------------------------------------
+   1. iPad e acima — a coluna solta a largura
+   ------------------------------------------------------------------------- */
+@media (min-width: 768px) {
+  #app {
+    max-width: none;
+    width: 100%;
+  }
+
+  /* O truque de centralização é padding, não margin/max-width no filho: o
+     .scr-scroll PRECISA continuar ocupando a largura inteira (é ele quem rola, e
+     uma barra de rolagem no meio do vidro ficaria estranha), então quem encolhe é
+     o miolo dele. O max() garante o respiro mínimo quando a tela é menor que o
+     teto de largura. */
+  .scr-header,
+  .scr-scroll {
+    padding-inline: max(24px, calc((100% - var(--largura-conteudo)) / 2));
+  }
+  .scr-header { padding-block: 18px 15px; }
+
+  /* Cápsula da barra inferior centralizada, em vez de esticada de ponta a ponta:
+     numa tela de 1024px ela viraria uma régua de onze centímetros com cinco
+     ícones perdidos no meio. */
+  #tabbar { padding-inline: 0; }
+  .tabbar-shell {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+
+  /* O FAB acompanha a borda direita do conteúdo, não a da tela — solto na
+     lateral de um monitor ele fica longe demais do que está sendo olhado. */
+  .fab { right: max(18px, calc((100% - var(--largura-conteudo)) / 2)); }
+
+  /* Gráficos: os <svg> nascem com width="100%" e uma altura fixa em pixel, e o
+     preserveAspectRatio padrão ("meet") NÃO estica — num card mais largo o
+     desenho ficava do tamanho original, boiando no meio com sobra dos dois lados.
+     Com height:auto a proporção do viewBox passa a mandar e o gráfico cresce
+     junto com o card.
+     O teto existe porque crescer é AMPLIAR: o viewBox tem 320 unidades, então
+     num card de 770px tudo é multiplicado por 2,4 — rótulo de 9,5px vira 23px e
+     o traço de 2,5px vira 6px, e os números do eixo passam a ser maiores que o
+     texto do card ao lado. 560px é onde a ampliação (~1,75x) ainda deixa o
+     gráfico com peso de gráfico; daí pra frente ele para de crescer e fica
+     centralizado no card. */
+  .scr-scroll svg[width="100%"] {
+    height: auto;
+    max-width: 560px;
+    display: block;
+    margin-inline: auto;
+  }
+
+  /* Seletor de mês: no celular ele ocupa a largura porque a largura é pouca.
+     Esticado por 1.100px vira uma régua com as setas a meio metro do rótulo —
+     duas coisas que se usam juntas não podem ficar longe uma da outra. */
+  .month-nav { max-width: 380px; }
+
+  /* Sobra espaço na cápsula de baixo: a legenda de 9px foi calculada pra célula
+     de ~66px de um celular de 375px, e numa de 112px ela some. */
+  .tabbar-btn span.label { font-size: 11px; }
+  .tabbar-btn svg { width: 22px; height: 22px; }
+
+  /* Faixas que rolavam na horizontal por falta de espaço passam a caber: sem
+     espaço sobrando, rolagem lateral é solução; com espaço, é obstáculo. */
+  .grupos-resumo {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .grupo-card { flex: 0 1 auto; }
+}
+
+/* ---------------------------------------------------------------------------
+   3. Desktop — a barra inferior vira barra lateral
+      Nenhuma tela nova, nenhum componente novo: a MESMA cápsula de vidro que
+      flutua no rodapé do celular é deitada de lado. Ela já contém as duas
+      fileiras (as 5 abas principais e os 6 itens secundários que o "Mais"
+      revela); na lateral cabem as onze de uma vez, e é justamente por isso que
+      o "Mais" some — ele existe pra revelar o que não coube.
+   ------------------------------------------------------------------------- */
+@media (min-width: 1024px) and (min-height: 600px) {
+  /* A barra lateral já mostra todos os destinos. */
+  .atalhos { display: none; }
+  /* #app deixa de ser uma coluna e vira duas: barra | tela. O #tabbar é o ÚLTIMO
+     filho no DOM (posição certa pro celular, onde ele fica no rodapé), então quem
+     o joga pra esquerda é o order — assim a ordem do DOM continua sendo a ordem
+     de leitura no celular. */
+  #app { flex-direction: row; }
+
+  /* A tela ganha superfície própria, e isso não é enfeite: é o que impede a
+     margem de sobrar como BURACO. Num monitor ultrawide o conteúdo tem teto de
+     largura (uma linha de lista de 2.300px é ilegível), então sempre vai sobrar
+     espaço dos lados — e enquanto esse espaço mostrava o fundo de blobs, ele
+     lia como "faltou alguma coisa aqui". Com um véu por cima, a sobra vira
+     margem de página, que é o que ela é. O véu é translúcido de propósito: as
+     blobs continuam passando por baixo e alimentando o backdrop-filter dos
+     cards, senão o vidro morre. */
+  .view.active {
+    min-width: 0;
+    /* O véu é do Vidro (tapa as blobs na margem); temas sem blobs o zeram. */
+    background: var(--desktop-veu, linear-gradient(rgb(var(--ink-rgb) / 0.028), rgb(var(--ink-rgb) / 0.028)),
+                rgba(7, 7, 11, 0.34));
+  }
+
+  /* — quem rola passa a ser a .view, e não o .scr-scroll —
+     Parece detalhe interno e é o que destrava o layout do Dashboard. Um
+     container de colunas (`columns:`) com ALTURA DEFINIDA vira fragmentainer:
+     o que não cabe na altura não cria linha nova, cria COLUNA nova, e a tela
+     escapa pela direita (medido: 2.147px de conteúdo num painel de 1.350px).
+     E `.scr-scroll` tem altura definida justamente por ser o elemento que rola.
+     Passando a rolagem pra .view, o .scr-scroll fica com altura automática e as
+     colunas se equilibram em vez de paginar. O cabeçalho continua parado no topo
+     porque vira sticky — que é o mesmo efeito que ele tinha como irmão fixo. */
+  .view.active { overflow-y: auto; }
+  .scr-header { position: sticky; top: 0; }
+  .scr-scroll { flex: none; overflow: visible; }
+
+  /* — Dashboard e Ajustes em colunas —
+     `columns` e não `grid`, e a diferença é o que separa "distribuído" de
+     "esburacado". Numa grade, a linha inteira tem a altura do bloco mais alto:
+     ou os vizinhos baixos esticam (e viram painel de vidro com 200px de vazio
+     dentro) ou param na altura deles (e abrem um vão até a linha seguinte).
+     Como cada card tem a altura que o conteúdo dele pede — o saldo do mês tem o
+     dobro da grade de entradas/saídas — não existe emparelhamento bom, e
+     qualquer um dos dois defeitos aparece em metade das linhas.
+     Colunas não têm linha nenhuma: o navegador enfileira os blocos e equilibra a
+     altura das colunas, encaixando um embaixo do outro sem sobra. É o layout de
+     jornal, que é exatamente o que um painel de cards independentes é.
+     O preço é a ordem virar coluna-a-coluna em vez de linha-a-linha; num
+     conjunto de cards que se explicam sozinhos, isso não custa nada.
+
+     A largura de coluna (e não a quantidade) é o que se declara: o navegador
+     decide quantas cabem. 380px não é gosto — abaixo disso a legenda do donut da
+     carteira começa a truncar ("Renda Va..."), porque o nome só sobra com
+     ~(largura - 278px). */
+  #view-dashboard .scr-scroll,
+  #view-configuracoes .scr-scroll {
+    columns: 380px;
+    column-gap: 16px;
+  }
+  /* Nenhum card pode ser partido no meio por uma quebra de coluna. */
+  #view-dashboard .scr-scroll > *,
+  #view-configuracoes .scr-scroll > * { break-inside: avoid; }
+  /* O que dá contexto ao resto atravessa as colunas — e, de quebra, força a
+     quebra: "Ano de 2026" separa dois conjuntos que não devem se misturar numa
+     coluna só. */
+  #view-dashboard .scr-scroll > .month-nav,
+  #view-dashboard .scr-scroll > .secao-titulo,
+  #view-dashboard .scr-scroll > .loading-hint,
+  #view-dashboard .scr-scroll > .empty-state,
+  #view-configuracoes .scr-scroll > .loading-hint { column-span: all; }
+
+  /* A barra encosta na borda e vai de cima a baixo, em vez de flutuar como
+     cápsula. No celular a cápsula flutua porque ela passa POR CIMA do conteúdo
+     que rola por baixo; aqui ela é uma coluna ao lado, e cápsula arredondada
+     com folga em volta deixava a lateral parecendo destacada da janela — com o
+     conteúdo centralizado longe dela, o olho lia duas ilhas em vez de um app. */
+  #tabbar {
+    position: static;
+    order: -1;
+    flex: none;
+    width: 250px;
+    height: 100%;
+    padding: 0;
+    pointer-events: auto;
+  }
+
+  .tabbar-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: none;
+    padding: 14px 12px;
+    border-radius: 0;
+    border-right: 1px solid var(--color-divider, rgb(var(--ink-rgb) / 0.09));
+    box-shadow: none;
+    overflow-y: auto;
+    scrollbar-width: none;
+    /* A transição de raio existe pra animar a abertura do "Mais", que aqui não
+       acontece. */
+    transition: none;
+  }
+  /* O anel especular de 1px é o acabamento de uma peça que flutua; numa coluna
+     colada na borda ele vira um fio de luz emoldurando meia janela. Quem separa
+     a lateral do conteúdo agora é a borda direita acima. */
+  .tabbar-shell::after { content: none; }
+  .tabbar-shell::-webkit-scrollbar { width: 0; }
+
+  /* A fileira principal sobe pro topo (no DOM ela vem depois da secundária, pela
+     mesma razão de ordem do celular: a secundária cresce PRA CIMA a partir da
+     principal). */
+  #tabbar .tabbar-row {
+    order: -1;
+    flex-direction: column;
+    height: auto;
+  }
+
+  /* A fileira secundária deixa de ser uma gaveta: sem altura zero, sem transição,
+     sempre aberta. */
+  #tabbar .tabbar-more {
+    height: auto;
+    opacity: 1;
+    overflow: visible;
+    transition: none;
+  }
+  #tabbar .tabbar-more-row {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    height: auto;
+    /* A divisória some do rodapé da fileira e reaparece no topo dela, porque na
+       lateral a secundária está EMBAIXO da principal, não em cima. */
+    box-shadow: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-divider, rgb(var(--ink-rgb) / 0.1));
+  }
+
+  /* "Mais" não tem o que revelar aqui. */
+  #tabbar [data-tab="mais"] { display: none; }
+
+  /* As duas fileiras do celular dão lugar à navegação agrupada (tabbar.js,
+     lateralHtml): os mesmos destinos, por assunto, com Busca e Configurações. */
+  #tabbar .tabbar-row,
+  #tabbar .tabbar-more { display: none; }
+  #tabbar .tabbar-lateral { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #tabbar .lateral-grupo {
+    margin: 16px 12px 6px;
+    font: 600 10.5px var(--font-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-neutral-500);
+  }
+  #tabbar .lateral-grupo:first-child { margin-top: 6px; }
+  #tabbar .lateral-fim { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-divider); }
+
+  /* O item: ícone à esquerda, legenda ao lado — a linha de menu de sempre.
+     flex:none anula o flex:1 do layout.css, que numa coluna faria os onze itens
+     esticarem pra preencher a barra inteira. */
+  #tabbar .tabbar-btn {
+    flex: none;
+    width: 100%;
+    height: 42px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: 12px;
+  }
+  #tabbar .tabbar-btn + .tabbar-btn { margin-top: 2px; }
+  #tabbar .tabbar-btn:active { transform: scale(0.98); }
+
+  /* A legenda curta do celular ("Assin.") dá lugar à inteira, que o tabbar.js
+     emite ao lado dela. */
+  #tabbar .tabbar-btn .label { display: none; }
+  #tabbar .tabbar-btn .label-longa {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 500 !important;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* !important porque a cor da legenda vem inline do tabbar.js, calculada pro
+     contraste da barra de baixo (cinza 600 sobre vidro escuro). Numa lista
+     lateral, com o texto maior e alinhado, esse cinza fica apagado demais. */
+  #tabbar .tabbar-btn .label-longa { color: var(--color-neutral-300) !important; }
+  #tabbar .tabbar-btn[aria-current="page"] .label-longa {
+    color: var(--color-accent) !important;
+    font-weight: 650 !important;
+  }
+  #tabbar .tabbar-btn svg { stroke: var(--color-neutral-300); }
+  #tabbar .tabbar-btn[aria-current="page"] svg { stroke: var(--color-accent); }
+
+  /* A pastilha do item ativo deixa de envolver só o ícone e passa a ser a linha
+     inteira — na horizontal o espaço era o que faltava, aqui sobra. */
+  #tabbar .tabbar-btn[aria-current="page"]::before {
+    inset: 0;
+    top: 0; left: 0;
+    width: auto; height: auto;
+    border-radius: 12px;
+    transform: none;
+    animation: surgir 0.28s var(--ease-ios) backwards;
+  }
+  @media (hover: hover) {
+    #tabbar .tabbar-btn:hover { background: var(--desktop-hover, rgb(var(--ink-rgb) / 0.06)); }
+    #tabbar .tabbar-btn[aria-current="page"]:hover { background: none; }
+  }
+
+  /* Marca no topo da barra (vem do tabbar.js; no celular é display:none). É ela
+     que assume a identidade que o cabeçalho de cada tela repetia em todas —
+     por isso o "CONTROLE FINANCEIRO" some do header logo abaixo. */
+  .tabbar-marca {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    /* -2 e não "primeiro do DOM": a fileira principal é reordenada pra -1 (ela
+       vem depois da secundária no HTML), e qualquer item com order padrão 0
+       cairia atrás dela — a marca aparecia no meio da lista. */
+    order: -2;
+    padding: 6px 12px 14px;
+  }
+  .tabbar-marca .marca-icone {
+    display: grid;
+    place-items: center;
+    width: 30px; height: 30px;
+    flex: none;
+    border-radius: 9px;
+    background: linear-gradient(
+      170deg,
+      color-mix(in srgb, var(--color-accent) 92%, white) 0%,
+      var(--color-accent) 58%,
+      color-mix(in srgb, var(--color-accent) 82%, black) 100%
+    );
+    box-shadow: inset 0 1px 0 rgb(var(--ink-rgb) / 0.45),
+                0 2px 8px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  }
+  .tabbar-marca .marca-texto {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  .tabbar-marca .marca-texto b {
+    font: 650 14px var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+  .tabbar-marca .marca-texto span {
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-neutral-500);
+  }
+
+  /* Cabeçalho da tela: sem o "CONTROLE FINANCEIRO" (agora na lateral), o título
+     fica sozinho e pode crescer. */
+  .scr-header {
+    padding-block: 20px 17px;
+    /* Sem o vidro pesado do celular: aqui ele não flutua sobre nada — a lateral
+       já é a superfície de vidro da janela, e duas seguidas viram uma parede. */
+    background: rgb(var(--ink-rgb) / 0.02);
+  }
+  .scr-header .scr-kicker { display: none; }
+  .scr-header h3 { font-size: 27px; }
+
+  /* Exceção: a tela de boas-vindas. O chapéu some acima porque a marca passa a
+     viver na barra lateral — e durante o primeiro uso a barra lateral não está
+     na tela (o router esconde a tabbar fora das rotas de destino). Sem esta
+     linha o cabeçalho fica só com o título, sem nada dizendo que aquilo é uma
+     sequência de etapas. */
+  #view-onboarding .scr-header .scr-kicker { display: block; }
+
+  /* Cards de um número só ("Total da fatura", "Total do mês", "Total investido",
+     "Total em equipamentos") nas telas de uma coluna: esticados por 880px eles
+     viram uma faixa com o valor num canto e vazio no resto da largura. Com
+     tamanho de cartão voltam a ser o que são — um número em destaque — e ainda
+     alinham com o seletor de mês logo acima. O `>` em Entradas, Investimentos e
+     Inventário é obrigatório: sem ele a regra pegaria os cards de gráfico de
+     dentro do carrossel (e, no Inventário, os cards de item da grade). */
+  #view-cartao .scr-scroll .card,
+  #view-entradas .scr-scroll > .card,
+  #view-inventario .scr-scroll > .card,
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .card { max-width: 430px; }
+
+  /* Sem barra flutuante embaixo, o respiro do rodapé volta a ser respiro. */
+  .scr-scroll { padding-block: 20px 40px; }
+  .view.has-fab .scr-scroll { padding-bottom: 96px; }
+
+  /* O FAB passa a ser fixo na janela: com a .view rolando, o .fab-dock (que é o
+     último item do fluxo) rolaria junto e o botão sumiria no fim da lista.
+     Como `fixed` resolve porcentagem contra a JANELA e não contra o painel, a
+     conta desconta a barra lateral pra ele continuar alinhado à direita do
+     conteúdo. */
+  .fab {
+    position: fixed;
+    bottom: 26px;
+    right: max(28px, calc((100vw - 250px - var(--largura-conteudo)) / 2));
+  }
+  /* Trava de segurança: se a barra tiver ficado expandida no celular e a janela
+     for redimensionada até o desktop, a classe no <body> sobrevive e esconderia o
+     FAB pra sempre. O tabbar.js recolhe na virada; isto cobre o quadro entre uma
+     coisa e outra. */
+  body.tabbar-expandida .fab {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  /* Toast no canto, não no centro: no meio de um monitor ele aparece longe de
+     onde a ação aconteceu e some antes de ser notado. */
+  #toast {
+    left: auto;
+    right: 26px;
+    bottom: 26px;
+    transform: translateY(12px);
+  }
+  #toast.show { transform: translateY(0); }
+
+  /* Modais: no celular são folhas que sobem do rodapé (o formato do iOS); com
+     mouse e teclado o certo é a janela no meio da tela — uma folha colada na
+     borda de baixo de um monitor obriga o olho a descer a tela inteira. */
+  .dialog-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .dialog {
+    width: min(560px, 100%);
+    max-height: min(84vh, 780px);
+    padding: 18px 22px 22px;
+    border-radius: var(--radius-sheet);
+    animation: janela-entra 0.4s var(--ease-ios);
+  }
+  .dialog::before { content: none; } /* a pega de arrastar não faz sentido aqui */
+
+  /* Barra de rolagem de volta — mas fina e discreta. Ela foi escondida porque no
+     formato de celular abria uma calha de ponta a ponta encostada no vidro; numa
+     janela de verdade, esconder onde se está numa lista de 300 linhas custa mais
+     do que o desenho incomoda. */
+  .view {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--ink-rgb) / 0.16) transparent;
+  }
+  .view::-webkit-scrollbar { width: 10px; height: 10px; }
+  .view::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+    background-color: rgb(var(--ink-rgb) / 0.16);
+  }
+  .view::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--ink-rgb) / 0.28); }
+
+  /* Ponteiro na tela: dá pra ter estado de passagem, que no toque não existe. */
+  @media (hover: hover) {
+    .scr-scroll .row[style*="cursor:pointer"]:hover { background: rgb(var(--ink-rgb) / 0.11); }
+    .grupo-card:hover { background: var(--glass-fill-strong), var(--glass-scrim-card); }
+    .acao-item:hover { background: rgb(var(--ink-rgb) / 0.13); }
+  }
+
+  /* O carrossel de gráficos vira fileira: ele existe porque três gráficos
+     empilhados custavam três telas de rolagem antes da lista de ativos — numa
+     janela larga eles cabem lado a lado e o problema não existe.
+     Dois por linha, e não três: com três, cada card fica com ~320px numa janela
+     de 1280 e a legenda do donut trunca ("Renda..." em vez de "Renda Variável").
+     O terceiro ocupa a linha inteira em vez de deixar meia linha vazia — e a
+     regra é `:nth-child(3):last-child` justamente pra valer só quando são três;
+     com dois gráficos eles ficam lado a lado, como devem. */
+  .carrossel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .carrossel-slide { flex: none; }
+  .carrossel-slide:nth-child(3):last-child { grid-column: 1 / -1; }
+  .carrossel-pontos { display: none; }
+}
+
+/* A partir daqui cada gráfico ainda tem ~405px numa fileira de três, que é onde
+   a legenda do donut volta a caber inteira. */
+@media (min-width: 1560px) and (min-height: 600px) {
+  .carrossel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .carrossel-slide:nth-child(3):last-child { grid-column: auto; }
+}
+
+/* Janela de desktop mas baixa (≥1024px de largura e menos de 600px de altura):
+   fica no formato de iPad — barra embaixo — porque onze itens empilhados não
+   cabem. O que ainda dá pra fazer é apertar o respiro vertical. */
+@media (min-width: 1024px) and (max-height: 599px) {
+  .scr-header { padding-block: 13px 11px; }
+  .scr-header h3 { font-size: 21px; }
+}
+
+/* ============================================================
+   9. Telas de lista no desktop: barra de ferramentas + linha densa
+   ------------------------------------------------------------
+   No celular as ações são cards grandes de toque (acoes.js); num monitor eles
+   viravam um bloco de 560px antes do conteúdo. Aqui viram botões compactos na
+   MESMA linha do seletor de mês — a barra de ferramentas da tela. O primeiro
+   card é sempre o "Novo …" (convenção de acoes.js) e ganha o acento.
+   Dashboard e Ajustes ficam de fora: são colunas de jornal (seção 4).
+   ============================================================ */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .view:not(#view-dashboard):not(#view-configuracoes) .scr-scroll {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-content: start;
+  }
+  .view:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > * { grid-column: 1 / -1; min-width: 0; }
+  .view:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .month-nav { grid-column: 1; width: 320px; }
+  .view:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .month-nav ~ .acoes-3 {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    align-self: start;
+  }
+  .view:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .month-nav { grid-row: 1; }
+
+  /* Tela com resumo (Entradas, Pagamentos): o card de total sai do meio da lista
+     e vira painel fixo à direita, sempre à vista enquanto a lista rola. */
+  .scr-scroll:has(> .resumo-lateral) { grid-template-columns: 320px minmax(0, 1fr) 300px !important; }
+  .scr-scroll:has(> .resumo-lateral) > * { grid-column: 1 / 3 !important; }
+  .scr-scroll:has(> .resumo-lateral) > .month-nav { grid-column: 1 !important; }
+  .scr-scroll:has(> .resumo-lateral) > .month-nav ~ .acoes-3 { grid-column: 2 / -1 !important; }
+  .scr-scroll > .resumo-lateral {
+    grid-column: 3 !important;
+    grid-row: 2 / span 60;
+    align-self: start;
+    position: sticky;
+    top: 96px;
+  }
+  #view-entradas, #view-pagamentos, #view-cartao, #view-assinaturas, #view-notas, #view-salario { --largura-conteudo: 1240px; }
+  @media (min-width: 1800px) {
+    #view-entradas, #view-pagamentos, #view-cartao, #view-assinaturas, #view-notas, #view-salario { --largura-conteudo: 1440px; }
+  }
+  /* Emitidas | Recibos: duas abas não precisam da largura inteira da tela. */
+  #view-notas .segmented { flex: 0 1 360px !important; margin-right: auto; }
+
+  /* Cartão e Assinaturas: o resumo (cartão da fatura, ações, "onde mais gastou";
+     total e "quem mais pesa") vira coluna fixa à direita e a lista fica com o
+     resto. No celular os dois wrappers são blocos comuns e a ordem é a de sempre. */
+  .duas-col { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+  .duas-col > .col-resumo { order: 2; position: sticky; top: 96px; }
+  .duas-col > .col-resumo .acoes-3 { margin-block: 12px; }
+  .duas-col > .col-lista > :first-child { margin-top: 0; }
+
+  /* Investimentos: total, renda/valorização e a apuração de IR numa linha só —
+     empilhados, o total virava uma faixa de 1.600px com o número num canto e a
+     apuração ficava sozinha com metade da tela vazia ao lado. Os :not() repetem
+     os da regra geral acima, que senão ganharia por ter dois ids. */
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll { grid-template-columns: minmax(340px, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); row-gap: 14px; }
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .metal { grid-column: 1; margin: 0; }
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .tiles { grid-column: 2 / -1; margin: 0; }
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll:has(> .apuracao) > .tiles { grid-column: 2; }
+  #view-investimentos:not(#view-dashboard):not(#view-configuracoes) .scr-scroll > .apuracao { grid-column: 3; margin: 0 !important; }
+
+  /* Assinaturas: no desktop a lista ganha largura de leitura, não colunas (é uma lista só, como no protótipo). */
+  #view-assinaturas .scr-scroll > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+  .acoes-3 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: none;
+  }
+  .acoes-3 > .card.acao,
+  .acoes-3 > .card.acao:only-child {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .acoes-3 > .card.acao:first-child {
+    background: var(--color-accent-500);
+    color: var(--color-on-accent, #fff);
+  }
+  .acoes-3 > .card.acao:first-child svg { stroke: currentColor; }
+  @media (hover: hover) {
+    .acoes-3 > .card.acao:hover { filter: brightness(1.15); }
+  }
+
+  /* Linha de lista mais baixa: no monitor o alvo de toque de 56px+ só espaça a
+     lista; o mouse acerta 44px sem esforço e cabem o dobro de itens na tela. */
+  .scr-scroll .row { padding-block: 9px; min-height: 0; }
+}

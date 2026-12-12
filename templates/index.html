@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="{{ tema_modo }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="{% if tema_ui == 'glass' %}#07070a{% else %}#0e0f11{% endif %}">
+<script>
+  // Modo "sistema": decide claro/escuro pelo aparelho antes do primeiro quadro e acompanha a troca.
+  (function () {
+    var h = document.documentElement, pref = h.dataset.tema, mq = window.matchMedia("(prefers-color-scheme: light)");
+    function aplicar() {
+      var modo = h.dataset.temaEscolhido === "sistema" ? (mq.matches ? "claro" : "escuro") : h.dataset.temaEscolhido;
+      h.dataset.tema = modo;
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m && modo === "claro") m.content = "#f6f4ef"; else if (m && m.dataset.escuro) m.content = m.dataset.escuro;
+      // Dentro do APK, a barra de status e a de navegação acompanham (MainActivity.corDasBarras).
+      if (window.CFNativo && CFNativo.corDasBarras) CFNativo.corDasBarras(modo === "claro");
+    }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.dataset.escuro = m.content;
+    h.dataset.temaEscolhido = pref;
+    window.aplicarModoTema = function (novo) { h.dataset.temaEscolhido = novo; aplicar(); };
+    if (mq.addEventListener) mq.addEventListener("change", aplicar);
+    aplicar();
+  })();
+</script>
+<meta name="color-scheme" content="dark">
+<title>Muquirana</title>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<!-- Ordem importa: os três primeiros trazem estrutura e as classes de
+     componente; o PAR DE TEMA repinta tudo por cima. Tirar o par devolve o visual
+     "Modernist" anterior. desktop.css vem por último e é só adaptação de formato
+     (nunca de cor ou material): tirar essa linha devolve a coluna de celular em
+     qualquer tela.
+
+     O par de tema é o único ponto onde as peles do app se separam — mesmo HTML,
+     mesmo JS, mesmos dados, mesma URL. `tema_ui` é a preferência gravada em
+     Configurações → Aparência (ver TEMAS_UI e index() em app.py): "aurora" (o
+     padrão) ou "glass" (Liquid Glass).
+     O ramo final é o vidro, e não a padrão, de propósito: tema_ui_atual() já
+     garante que o valor está no catálogo, então um ramo por tema e o vidro no
+     fim cobre todos os casos.
+
+     E NADA de escrever chave de Jinja dentro deste comentário: o Jinja lê o
+     arquivo inteiro antes do HTML existir, então um "if"/"else" citado aqui vale
+     como tag de verdade e derruba a página com TemplateSyntaxError. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+{%- if tema_ui == 'aurora' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/aurora-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/aurora-components.css') }}">
+{%- else %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass-tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass-components.css') }}">
+{%- endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/desktop.css') }}">
+<!-- Movimento extra: a camada de animação comum aos três temas (ver o cabeçalho
+     de motion.css e js/motion.js). Vem por último porque REESCREVE longhands de
+     animação que os temas declaram; tirar esta linha e o iniciarMovimento() do
+     app.js devolve o app de antes. Desligar sem tirar é Configurações →
+     Aparência, que vira data-movimento="0" no body. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
+<style>
+  /* Privacidade: o valor vira "••••••" (como app de banco), não um borrão.
+     O texto continua lá, transparente, e os pontos são desenhados por cima com
+     a cor do próprio valor. Texto de SVG não tem ::after: some inteiro. */
+  body.privacy-on .privacy-value { position: relative; -webkit-text-fill-color: transparent; user-select: none; }
+  body.privacy-on .privacy-value::after {
+    content: "••••••"; position: absolute; inset: 0; text-align: inherit; white-space: nowrap;
+    letter-spacing: 0.06em; -webkit-text-fill-color: currentColor; pointer-events: none;
+  }
+  body.privacy-on .privacy-value .privacy-value::after { content: none; }
+  body.privacy-on text.privacy-value { opacity: 0; }
+</style>
+{% if tema_vars %}
+{# Cor de destaque escolhida em Configurações → Aparência. Vem do servidor, e não
+   de localStorage, por dois motivos: vale em qualquer aparelho que abrir o app (é
+   uma preferência da conta, não do navegador) e chega junto com o HTML, então não
+   há o pisca-pisca de pintar de laranja e trocar depois. Precisa ficar DEPOIS dos
+   <link> de CSS: :root aqui e :root lá têm a mesma especificidade, quem vence é o
+   último. #}
+<style>
+  :root {
+{%- for nome, valor in tema_vars.items() %}
+    {{ nome }}: {{ valor }};
+{%- endfor %}
+  }
+</style>
+{% endif %}
+<script>
+// Auto-atualização. Este arquivo passa por render_template, então NUNCA vem do
+// cache — é o único lugar da página que sempre chega novo, e por isso é daqui que
+// dá pra perceber que o resto está velho.
+//
+// O problema que isto resolve: os .js/.css não têm hash no nome, então a URL de
+// cada um é sempre a mesma e o navegador reusa o que guardou. Editar o código,
+// reiniciar o servidor e recarregar a página não mudava nada — em nenhum aparelho —
+// e a única saída era um Cmd+Shift+R que ninguém tem por que adivinhar. Pior: o
+// sintoma é código certo, servidor novo, tela velha.
+//
+// Como funciona: o servidor carimba a versão (maior mtime dos estáticos). Se ela
+// mudou desde a última visita deste navegador, revalidamos cada arquivo com
+// cache:"reload" — que atualiza a entrada no cache HTTP do navegador — e
+// recarregamos UMA vez, já com tudo novo.
+//
+// A versão é gravada ANTES do trabalho assíncrono: se algo falhar no meio (rede
+// caiu, aba fechada), a pior consequência é ficar na versão antiga até a próxima
+// mudança — nunca um laço de recarga. Primeira visita não recarrega: sem valor
+// anterior não há o que estar velho.
+(function () {
+  var V = "{{ assets_versao }}";
+  var ARQUIVOS = {{ assets_arquivos|tojson }};
+  var anterior;
+  try {
+    anterior = localStorage.getItem("assetsVersao");
+    localStorage.setItem("assetsVersao", V);
+  } catch (e) { return; }           // navegação privada: segue sem auto-atualizar
+  if (!anterior || anterior === V) return;
+  Promise.all(ARQUIVOS.map(function (u) {
+    return fetch(u, { cache: "reload" }).catch(function () {});
+  })).then(function () { location.reload(); });
+})();
+</script>
+</head>
+<!-- data-onboarding só existe enquanto a conta nunca passou pela tela de
+     boas-vindas (ver ONBOARDING_CONCLUIDO em app.py). Vem no HTML, e não de uma
+     consulta depois: com a decisão chegando junto com a casca, não existe o
+     quadro em que o Dashboard aparece e some. -->
+<body{% if onboarding_pendente %} data-onboarding="1"{% endif %}{% if demo %} data-demo="1"{% endif %}{% if pj %} data-pj="1"{% endif %}{% if cnpj %} data-cnpj="1"{% endif %}{% if pin_definido %} data-pin="1"{% endif %}{% if not movimento_extra %} data-movimento="0"{% endif %}>
+  <!-- PIN de abertura (pin.js): a caixa vem VAZIA e opaca de propósito — é o
+       primeiro quadro, antes de qualquer JS, e o teclado que a preenche tem uma
+       cópia só, em pin.js (os outros dois momentos que sobem o véu não passam
+       por aqui). Esta caixa é o que faz app.js esperar o PIN antes do router;
+       data-pin só diz que o banco tem PIN. -->
+  {% if pin_pendente %}<div id="pin-veu" class="pin-veu"><div class="pin-caixa"></div></div>{% endif %}
+  <!-- Fundo vivo: é o que o vidro refrata. Sem estas quatro divs todo
+       backdrop-filter da página desfoca preto chapado e o material some. -->
+  <div class="app-bg" aria-hidden="true">
+    <div class="app-blob b1"></div>
+    <div class="app-blob b2"></div>
+    <div class="app-blob b3"></div>
+    <div class="app-blob b4"></div>
+  </div>
+
+  <div id="app">
+    <section id="view-dashboard" class="view"></section>
+    <section id="view-movimentos" class="view"></section>
+    <section id="view-entradas" class="view"></section>
+    <section id="view-cartao" class="view"></section>
+    <section id="view-pagamentos" class="view"></section>
+    <section id="view-assinaturas" class="view"></section>
+    <section id="view-investimentos" class="view"></section>
+    <section id="view-inventario" class="view"></section>
+    <section id="view-cambio" class="view"></section>
+    <section id="view-simulacao" class="view"></section>
+    <section id="view-busca" class="view"></section>
+    <section id="view-mais" class="view"></section>
+    <section id="view-configuracoes" class="view"></section>
+    <section id="view-onboarding" class="view"></section>
+    <section id="view-notas" class="view"></section>
+    <section id="view-salario" class="view"></section>
+    <section id="view-das" class="view"></section>
+    <section id="view-dasn" class="view"></section>
+    <div id="tabbar"></div>
+  </div>
+  <div id="toast"></div>
+<script>
+// Captura de erro do NAVEGADOR -> POST /api/logs/cliente -> mesmo app.log do
+// servidor. Ver a rota em app.py pro porquê de ela existir: a maioria das falhas
+// deste app é de front, e dessas o log do servidor não sabia de nada — saía
+// limpo, como se não tivesse acontecido nada.
+//
+// Inline e sem `type=module` de propósito. Um módulo importado pelo app.js só
+// passa a valer depois que o app.js carrega, e o relato que mais precisa de log
+// ("não abre") é exatamente o que acontece antes disso: import que não baixou,
+// erro de sintaxe num arquivo. Aqui em cima pega os dois.
+(function () {
+  var TETO = 20;        // por carregamento de página
+  var enviados = 0;
+  var vistos = {};      // um mesmo erro em laço de render dispararia centenas
+
+  function mandar(d) {
+    if (enviados >= TETO) return;
+    var chave = d.mensagem + "@" + d.origem + ":" + d.linha;
+    if (vistos[chave]) return;
+    vistos[chave] = 1;
+    enviados++;
+    d.rota = location.hash || "#";
+    // O .catch() não é higiene: sem ele a promessa rejeitada viraria um
+    // `unhandledrejection`, que cairia no handler abaixo e mandaria outro POST.
+    // Deslogado, esta rota responde 302 pro /login — e aí o laço seria infinito.
+    fetch("/api/logs/cliente", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(d)
+    }).catch(function () {});
+  }
+
+  window.addEventListener("error", function (e) {
+    // Erro de RECURSO (script/css que não baixou) não tem `message` e vem com o
+    // elemento em e.target. Não é ruído: é a causa mais provável de "abri e ficou
+    // preto", e sem esta linha ele não deixaria rastro nenhum.
+    if (!e.message && e.target && (e.target.src || e.target.href)) {
+      return mandar({
+        tipo: "recurso", mensagem: "não carregou: " + (e.target.src || e.target.href),
+        origem: "", linha: 0, coluna: 0, pilha: ""
+      });
+    }
+    mandar({
+      tipo: "erro", mensagem: String(e.message || e.type),
+      origem: e.filename || "", linha: e.lineno || 0, coluna: e.colno || 0,
+      pilha: e.error && e.error.stack ? String(e.error.stack) : ""
+    });
+  }, true);   // captura: erro de recurso não borbulha
+
+  window.addEventListener("unhandledrejection", function (e) {
+    var r = e.reason;
+    mandar({
+      tipo: "promessa", mensagem: String((r && r.message) || r),
+      origem: "", linha: 0, coluna: 0,
+      pilha: r && r.stack ? String(r.stack) : ""
+    });
+  });
+})();
+</script>
+
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

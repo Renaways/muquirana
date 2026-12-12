@@ -1,0 +1,9 @@
+[Unit]
+Description=Dispara o alerta diário de vencimento por Telegram (a rota decide se há algo vencendo)
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

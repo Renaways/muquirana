@@ -1,0 +1,9 @@
+[Unit]
+Description=Dispara a checagem do resumo mensal todo dia (a rota só envia no último dia do mês)
+
+[Timer]
+OnCalendar=*-*-* 20:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

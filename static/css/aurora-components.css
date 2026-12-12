@@ -1,0 +1,1756 @@
+/* ============================================================================
+   COFRE (chave "aurora") — componentes. Seções 0–21 são a ESTRUTURA herdada do
+   fork do One UI (lista agrupada, Ajustes, barra, folhas); a seção "COFRE" no
+   FIM do arquivo é a pele de dez/2026 e ganha de tudo acima por vir depois.
+   ========================================================================== */
+/* ============================================================================
+   ONE UI — componentes  (uma das duas peles; ver oneui-tokens.css)
+   ----------------------------------------------------------------------------
+   Re-skin das MESMAS classes que os views já emitem (.card, .btn, .input, .row,
+   #tabbar, .fab, .dialog, #toast, .stat-grid, .tag, .seg, .ajuste-*, .notif-*,
+   .busca-*). Nenhum seletor novo foi inventado do lado do JS e nenhum arquivo
+   .js foi tocado pra este tema existir — a troca é um <link> diferente.
+
+   A numeração das seções acompanha a de glass-components.css de propósito: os
+   dois arquivos cobrem o mesmo terreno, então dá pra ler um contra o outro pra
+   ver o que cada linguagem faz com a mesma peça.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   0. Casca — opaca de novo.
+      O tema de vidro precisava de #app transparente pra deixar o fundo vivo
+      aparecer. Aqui é o contrário: superfície chapada, e a hierarquia inteira
+      sai da cor. Sem isso o app fica com um fantasma azul do gradiente do topo
+      atravessando os cards.
+   ------------------------------------------------------------------------- */
+#app {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  background: var(--color-bg);
+}
+.view { background: var(--color-bg); }
+
+.scr-scroll {
+  /* 20px de lado (o One UI é mais generoso que os 16 do vidro) e um respiro
+     embaixo que soma a barra de navegação + a safe area do aparelho. */
+  padding: 6px 20px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.view.has-fab .scr-scroll { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+
+@media (min-width: 520px) {
+  /* layout.css põe uma moldura de coluna aqui; no One UI a coluna é o app, sem
+     borda nem sombra separando do fundo. */
+  body { background: var(--color-bg); display: block; }
+  #app { box-shadow: none; border-left: none; border-right: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   1. Cabeçalho — a peça-assinatura do One UI.
+
+      No tema de vidro o header é uma faixa de uma linha: título à esquerda,
+      ícones à direita. O One UI faz o contrário desde 2018, e é a ideia que
+      organiza o sistema inteiro: o alto da tela é ÁREA DE VISUALIZAÇÃO (título
+      grande, muito ar, nada clicável) e o baixo é ÁREA DE INTERAÇÃO. Num
+      aparelho de 6,8" — que é o do dono deste app — o topo não se alcança com
+      o polegar, então gastar aquele espaço com um título e empurrar o conteúdo
+      pra baixo não é desperdício: é ergonomia.
+
+      O markup não muda. `.scr-header` já é um flex com DOIS filhos (o bloco
+      título+kicker e o bloco de ações), e é só distribuir os dois. Vale pras onze
+      telas porque as onze emitem exatamente essa estrutura (ver header-acoes.js).
+
+      OS ÍCONES FICAM NA MESMA LINHA DO TÍTULO. O One UI de verdade os põe numa
+      barra própria acima, e era assim aqui até virem pro APK: com o app medindo o
+      recuo da barra de status, aquela fileira solta encostava no relógio e lia
+      como desalinhada, não como toolbar. Numa tela de 6,8" a linha única cabe
+      folgada, e o título continua grande — que era o ponto do cabeçalho.
+   ------------------------------------------------------------------------- */
+.scr-header {
+  position: relative;
+  z-index: 20;
+  align-items: center;   /* ícones centrados na altura do título */
+  gap: 8px;
+  padding: 10px 20px 14px;
+  border-bottom: none;   /* o fio só aparece com a tela rolada — ver abaixo */
+  background: var(--color-bg);
+}
+/* Bloco de ações (lupa, sino, olho, "…") à direita, sem esticar. */
+.scr-header > :last-child {
+  flex: none;
+  min-height: 46px;
+  justify-content: flex-end;
+}
+/* Bloco do título toma a sobra. `min-width: 0` é o que permite ele ENCOLHER: sem
+   isso, um item de flex se recusa a ficar menor que o próprio conteúdo, e um
+   título longo empurraria os ícones pra fora da tela em vez de ceder. */
+.scr-header > :first-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.scr-header h3 {
+  margin: 0;
+  font-size: 25px;   /* 29 não cabia ao lado de quatro ícones num telefone */
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.16;
+  /* Título longo QUEBRA em vez de cortar. Só uma tela chega nesse ponto —
+     "Fatura do cartão", 16 caracteres ao lado de quatro ícones, que precisaria
+     de 185px num espaço de 162. As alternativas eram piores: reticências
+     ("Fatura do car…") escondem informação, e baixar a fonte de todas as telas
+     pra 22px encolheria as onze por causa de uma. Quebrando, aquela tela ganha
+     uma linha e nenhuma outra muda. `align-items: center` no .scr-header mantém
+     os ícones no meio da altura do título, seja ele de uma ou duas linhas. */
+}
+/* "CONTROLE FINANCEIRO" era um kicker ACIMA do título, em laranja. O One UI não
+   tem esse elemento — o que ele tem é uma linha de apoio ABAIXO do título, em
+   cinza, explicando a tela. `order:2` faz a troca sem tocar no HTML. */
+.scr-kicker {
+  order: 2;
+  margin-top: 3px;
+  font: 500 11.5px/1.3 var(--font-body);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--txt-3);
+  opacity: 0.9;
+}
+/* Botões de ícone do cabeçalho: alvo de toque redondo, do tamanho que o One UI
+   usa na toolbar. O gancho é .btn-icon, que serve tanto aos três de
+   header-acoes.js quanto ao "…" de acoes.js; o markup dos dois já traz
+   border/padding/background zerados inline, então aqui só entra área e toque. */
+.scr-header .btn-icon {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  transition: background 0.2s var(--ease-one), transform 0.2s var(--ease-one);
+}
+.scr-header .btn-icon:active {
+  background: rgb(var(--ink-rgb) / 0.1);
+  transform: scale(0.9);
+}
+
+
+/* ---------------------------------------------------------------------------
+   2. Retoques de cor herdados dos arquivos de baixo.
+      base.css/tokens.css pintam link e hover a partir de degraus da escala do
+      acento, que aqui é azul e funciona — só os dois estados de pressão querem
+      o degrau CLARO e não o escuro (sobre preto, escurecer um botão azul lê como
+      desligado). E o contador do sino, que no One UI é vermelho: um badge de
+      notificação é alerta, não cromo.
+   ------------------------------------------------------------------------- */
+.btn-primary:hover, .fab:hover { background: var(--acc-claro); }
+.btn-primary:active { background: var(--acc-escuro); }
+.notif-badge { background: var(--color-negativo-forte); color: #2a0d09; }
+
+/* ---------------------------------------------------------------------------
+   3. Cards — retângulo cinza, canto grande, sem sombra.
+      Toda a diferença entre este tema e o de vidro cabe aqui: lá o card é um
+      material translúcido com anel especular; aqui é uma superfície opaca um
+      degrau acima do preto. Sem sombra de propósito — no One UI escuro a sombra
+      não separa nada de um fundo preto, só suja a borda.
+   ------------------------------------------------------------------------- */
+.card {
+  position: relative;
+  gap: 10px;
+  padding: 17px 18px;
+  border-radius: var(--radius-card);
+  background: var(--sup-1);
+  box-shadow: none;
+}
+.card + .card { margin-top: 12px; }
+/* O kicker do card ("Saldo do mês") era laranja em maiúsculas. No One UI o
+   rótulo de um card é texto secundário — o destaque pertence ao número. */
+.card-kicker {
+  font: 500 12.5px/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--txt-2);
+}
+.card-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.card-body { font-size: 13.5px; color: var(--txt-2); opacity: 1; }
+.elev-sm, .elev-md { box-shadow: none; }
+.elev-lg { box-shadow: var(--shadow-md); }
+
+/* Título de seção ("Ano de 2026"): no One UI o cabeçalho de categoria é
+   colorido com o acento do sistema. É uma das marcas mais reconhecíveis da tela
+   de Configurações do Galaxy, e aqui organiza o Dashboard do mesmo jeito. */
+.secao-titulo {
+  margin: 24px 0 10px 4px;
+  font: 600 13.5px/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-accent);
+}
+
+/* ---------------------------------------------------------------------------
+   4. Grade de estatísticas — dois ladrilhos por linha
+   ------------------------------------------------------------------------- */
+.stat-grid {
+  gap: 10px;
+  background: transparent;
+  margin-bottom: 14px;
+}
+.stat-grid > div {
+  /* Sem isto o ladrilho não encolhe abaixo do próprio conteúdo (min-width:auto
+     é o padrão de um item de grid) e a coluna com a legenda mais longa fica mais
+     larga que a irmã — as duas 1fr saíam desalinhadas. */
+  min-width: 0;
+  padding: 15px 16px;
+  border-radius: 22px;
+  background: var(--sup-1);
+}
+.stat-grid .stat-label {
+  font: 500 12px/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--txt-2);
+}
+.stat-grid .stat-value {
+  margin-top: 3px;
+  font: 600 19px var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+/* ---------------------------------------------------------------------------
+   5. Botões — cápsula, que é o formato do One UI do primeiro ao último.
+      O secundário é PREENCHIDO em cinza, não contornado: o One UI quase não usa
+      borda em botão, a hierarquia vem do peso da superfície.
+   ------------------------------------------------------------------------- */
+.btn {
+  gap: 8px;
+  padding: 10px 20px;
+  min-height: 42px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: background 0.2s var(--ease-one), transform 0.18s var(--ease-one);
+}
+.btn:active { transform: scale(0.95); }
+.btn:disabled { opacity: 0.4; }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); }
+.btn-secondary { background: var(--sup-2); color: var(--color-text); }
+.btn-secondary:hover { background: var(--sup-3); }
+.btn-secondary:active { background: var(--sup-3); }
+.btn-ghost { background: none; padding-inline: 10px; }
+.btn-ghost:hover { background: var(--acc-veu); }
+.btn-icon { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; }
+/* Destrutivo: vermelho de alerta sobre a mesma superfície cinza dos demais —
+   no One UI a ação perigosa se distingue pela COR DO TEXTO, não por virar um
+   bloco vermelho. */
+.btn-danger { background: var(--sup-2); color: var(--color-negativo-forte); }
+.btn-danger:hover { background: #3a2320; }
+.btn-block { justify-content: center; text-align: center; }
+
+/* Segmentado: cápsula cinza com o selecionado em azul dentro. */
+.seg {
+  padding: 3px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--sup-2);
+}
+.seg-opt {
+  padding: 7px 15px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 0.2s var(--ease-one), color 0.2s var(--ease-one);
+}
+.seg-opt + .seg-opt { border-left: none; }
+.seg-opt:has(input:checked) { background: var(--color-accent); color: var(--color-on-accent); }
+.seg-opt:not(:has(input:checked)) { color: var(--txt-2); }
+.seg-opt:not(:has(input:checked)):hover { background: rgb(var(--ink-rgb) / 0.06); }
+
+/* Chip da Busca: cápsula cinza; ligado, véu azul com texto azul (é assim que o
+   One UI marca um filtro ativo, e não com preenchimento sólido). */
+.chip {
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--sup-2);
+  color: var(--txt-2);
+  border: none;
+  transition: background 0.2s var(--ease-one);
+}
+.chip:hover { background: var(--sup-3); }
+.chip.on {
+  background: var(--acc-veu);
+  color: var(--acc-claro);
+  box-shadow: inset 0 0 0 1px rgba(63, 140, 255, 0.45);
+}
+
+/* ---------------------------------------------------------------------------
+   6. Campos — preenchidos, cantos grandes, sem borda.
+      O One UI 7 abandonou o campo sublinhado do Android antigo: hoje é uma
+      caixa cinza com raio grande e um anel de foco no acento.
+   ------------------------------------------------------------------------- */
+.input, select.input, textarea.input {
+  min-height: 46px;
+  padding: 11px 15px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--sup-2);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  transition: box-shadow 0.2s var(--ease-one), background 0.2s var(--ease-one);
+}
+.input::placeholder { color: var(--txt-3); }
+.input:hover { background: var(--sup-3); border-color: transparent; }
+.input:focus, .input:focus-visible {
+  outline: none;
+  background: var(--sup-2);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+.field > label {
+  margin-bottom: 7px;
+  font: 500 12.5px var(--font-body);
+  color: var(--txt-2);
+}
+
+/* Switch do One UI: trilho um pouco menor que o do iOS, botão que cresce ao
+   ligar, e azul de sistema (não verde — verde ali é a convenção da Apple). */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+          appearance: none;
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--sup-3);
+  cursor: pointer;
+  transition: background 0.25s var(--ease-one);
+}
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 4px; left: 4px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #9a9aa2;
+  transition: transform 0.25s var(--ease-one-forte),
+              width 0.25s var(--ease-one), background 0.25s var(--ease-one);
+}
+input[type="checkbox"]:checked { background: var(--color-accent); }
+input[type="checkbox"]:checked::after { transform: translateX(20px); background: #fff; }
+
+/* ---------------------------------------------------------------------------
+   7. Lista agrupada — o formato de lista do One UI.
+
+      Mesma manobra da seção 17 de glass-components.css, e pela mesma razão: os
+      views emitem `.row` soltas em sequência, sem nenhum <div> em volta, então
+      quem descobre onde uma sequência COMEÇA e ONDE TERMINA é o CSS.
+      `:not(.row) + .row` acha o começo; `:has(+ :not(.row))` acha o fim.
+
+      O que muda em relação ao iOS: raio bem maior (26 contra 16), linhas mais
+      altas, e o fio entre elas quase invisível — no One UI o separador é uma
+      sugestão, não uma régua.
+   ------------------------------------------------------------------------- */
+.scr-scroll .row {
+  position: relative;
+  padding: 14px 18px;
+  border-bottom: none;
+  background: var(--sup-1);
+  transition: background 0.18s var(--ease-one);
+}
+.scr-scroll .row::after {
+  content: "";
+  position: absolute;
+  left: 18px; right: 0; bottom: 0;
+  height: 1px;
+  background: var(--linha);
+}
+/* Com ícone, o fio alinha com o texto: 18 de padding + 40 do ícone + 12 do gap. */
+.scr-scroll .row:has(.badge)::after { left: 70px; }
+.scr-scroll .row:last-child::after,
+.scr-scroll .row:has(+ :not(.row))::after { content: none; }
+
+/* Cantos em propriedades separadas: numa linha que é a única da sequência as
+   duas regras valem, e um `border-radius` cheio apagaria a primeira. */
+.scr-scroll .row:first-child,
+.scr-scroll :not(.row) + .row {
+  border-top-left-radius: var(--radius-grupo);
+  border-top-right-radius: var(--radius-grupo);
+}
+.scr-scroll .row:last-child,
+.scr-scroll .row:has(+ :not(.row)) {
+  border-bottom-left-radius: var(--radius-grupo);
+  border-bottom-right-radius: var(--radius-grupo);
+}
+
+/* Ícone da linha: o squircle dos ícones do Galaxy. A cor vem inline de
+   badge-color.js, então aqui só o formato e o tamanho. Sem o brilho especular
+   do vidro — no One UI o ícone é chapado. */
+.badge {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-icone);
+  font: 600 13px var(--font-body);
+  box-shadow: none;
+}
+
+/* Tags de status. Cápsula preenchida, sem contorno — e o vermelho de "atrasado"
+   é o único lugar da lista onde a cor grita, que é o comportamento certo. */
+.tag {
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  backdrop-filter: none;
+}
+/* .tag-accent carrega DOIS significados no app, e no tema de vidro isso passava
+   despercebido porque acento e vermelho eram a mesma cor. Numa lista ela é o
+   status "atrasado" (pagamentos.js, busca.js) e tem que ser vermelha; dentro de
+   uma folha ela é o tipo SELECIONADO do novo lançamento (addLancamento.js), e
+   vermelho ali lê como erro. O contexto separa os dois sem tocar no JS. */
+.tag-accent { background: rgba(255, 95, 77, 0.16); color: var(--color-negativo); box-shadow: none; }
+.dialog .tag-accent { background: var(--acc-veu); color: var(--acc-claro); }
+.tag-neutral { background: var(--sup-3); color: var(--color-neutral-200); box-shadow: none; }
+.tag-outline { background: var(--acc-veu); color: var(--acc-claro); border: none; }
+.tag-strike { background: var(--sup-2); color: var(--txt-3); }
+
+/* ---------------------------------------------------------------------------
+   8. Navegação de mês — cápsula cinza com dois botões redondos
+   ------------------------------------------------------------------------- */
+.month-nav {
+  padding: 5px 6px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--sup-1);
+}
+.month-nav button {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  align-items: center; justify-content: center;
+  transition: background 0.2s var(--ease-one), transform 0.2s var(--ease-one);
+}
+.month-nav button:hover { background: rgb(var(--ink-rgb) / 0.08); }
+.month-nav button:active { background: rgb(var(--ink-rgb) / 0.12); transform: scale(0.9); }
+.month-nav .month-label {
+  font: 600 15.5px var(--font-heading);
+  letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------------------
+   9. FAB — squircle, não círculo.
+      É um detalhe pequeno com muito peso: o círculo é o FAB do Material e do
+      iOS, e o quadrado arredondado é o formato de ícone do Galaxy. O olho
+      reconhece a origem antes de ler qualquer outra coisa da tela.
+   ------------------------------------------------------------------------- */
+.fab-dock { z-index: 40; }
+.fab {
+  position: absolute;
+  right: 18px;
+  /* A barra de navegação tem 64px + safe area; o FAB flutua 18px acima dela. */
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  width: 58px; height: 58px;
+  border-radius: 19px;
+  background: var(--color-accent);
+  box-shadow: 0 8px 22px rgba(185, 241, 90, 0.18), 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: transform 0.25s var(--ease-one-forte), background 0.2s var(--ease-one);
+}
+.fab:hover { transform: scale(1.05); }
+.fab:active { transform: scale(0.9); }
+
+/* ---------------------------------------------------------------------------
+   10. Barra de navegação — larga, encostada, chapada.
+
+       Aqui os dois temas discordam por completo. O Liquid Glass faz uma cápsula
+       que FLUTUA sobre o conteúdo, com o conteúdo passando por baixo. O One UI
+       faz uma barra que ENCOSTA na borda inferior, ocupa a largura toda, tem um
+       fio de separação e nada mais — sem raio, sem sombra, sem pastilha atrás do
+       item ativo. O ativo se distingue por cor e peso, e só.
+
+       Ela continua em position:absolute (e não como item do flex, que é o que o
+       layout.css faz) por uma razão de comportamento, não de estilo: a fileira
+       do "Mais" cresce PRA CIMA, e num item de flex esse crescimento empurraria
+       a tela inteira a cada toque.
+   ------------------------------------------------------------------------- */
+#tabbar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: auto;
+  padding: 0;
+  border-top: none;
+  background: transparent;
+  pointer-events: none;
+  z-index: 50;
+}
+.tabbar-shell {
+  position: relative;
+  pointer-events: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--nav-bg);
+  border-top: 1px solid var(--color-divider);
+  /* Fechada é uma barra reta. Aberta, o "Mais" transforma a peça numa folha que
+     subiu — e folha, no One UI, tem o topo arredondado. O raio salta na ida
+     (duração 0) e espera a altura terminar na volta, senão nos quadros do meio
+     aparece uma barra baixa com canto de folha. */
+  border-radius: 0;
+  transition: border-radius 0s var(--ease-one) var(--tabbar-dur);
+}
+.tabbar-shell.expandido {
+  border-top-left-radius: var(--radius-sheet);
+  border-top-right-radius: var(--radius-sheet);
+  transition: border-radius 0s;
+}
+.tabbar-row { height: 64px; width: 100%; }
+
+.tabbar-more {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height var(--tabbar-dur) var(--ease-one),
+              opacity 0.18s var(--ease-one);
+}
+.tabbar-shell.expandido .tabbar-more { height: 64px; opacity: 1; }
+.tabbar-shell.expandido:has(.tabbar-more-row.duas-linhas) .tabbar-more { height: 128px; }
+.tabbar-shell.expandido:has(.tabbar-more-row.tres-linhas) .tabbar-more { height: 192px; } /* PJ: 7 itens */
+.tabbar-more-row {
+  display: flex;
+  width: 100%;
+  height: 64px;
+  box-shadow: inset 0 -1px 0 var(--color-divider);
+}
+.tabbar-more-row.duas-linhas .tabbar-btn { height: 64px; }
+
+.tabbar-btn {
+  position: relative;
+  gap: 5px;
+  min-width: 0;
+  border-radius: 14px;
+  transition: transform 0.2s var(--ease-one), background 0.18s var(--ease-one);
+}
+.tabbar-btn:active { transform: scale(0.92); background: rgb(var(--ink-rgb) / 0.06); }
+.tabbar-btn span.label {
+  font-size: 10px;
+  font-family: var(--font-body);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease-one);
+}
+/* "Mais" aberto assume o mesmo azul do item ativo. A cor da legenda vem inline
+   do tabbar.js, daí o !important; o stroke do ícone é atributo de apresentação
+   no <svg>, e qualquer regra CSS ganha dele. */
+.tabbar-shell.expandido [data-tab="mais"] svg { stroke: var(--color-accent); }
+.tabbar-shell.expandido [data-tab="mais"] .label {
+  color: var(--color-accent) !important;
+  font-weight: 600 !important;
+}
+/* O FAB some enquanto a barra está aberta: ela cresce por cima dele. */
+body.tabbar-expandida .fab {
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   11. Modais — folha que sobe, com alça
+   ------------------------------------------------------------------------- */
+.dialog-backdrop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.6);
+  animation: one-fade 0.25s var(--ease-one);
+}
+.dialog {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: 90vh;
+  gap: 14px;
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: #1c1c20;
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.6);
+  animation: one-folha-entra 0.36s var(--ease-one);
+}
+/* Alça da folha. .dialog é flex column, então o ::before vira o primeiro item. */
+.dialog::before {
+  content: "";
+  flex: none;
+  width: 40px; height: 4px;
+  margin: 2px auto 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--ink-rgb) / 0.22);
+}
+@keyframes one-folha-entra { from { transform: translateY(100%); } }
+@keyframes one-fade { from { opacity: 0; } }
+.dialog-title {
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.dialog-actions { gap: 10px; margin-top: 6px; }
+/* Janela central (menu de ações): cartão com raio grande em vez de folha. */
+.dialog-backdrop.centralizado { align-items: center; padding: 20px; }
+.dialog-backdrop.centralizado .dialog {
+  width: min(400px, 100%);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px 20px;
+  animation: one-janela-entra 0.3s var(--ease-one-forte);
+}
+.dialog-backdrop.centralizado .dialog::before { content: none; }
+@keyframes one-janela-entra { from { opacity: 0; transform: scale(0.9); } }
+
+/* Itens do menu de ações */
+.acao-item {
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  transition: background 0.18s var(--ease-one);
+}
+.acao-item:hover { background: rgb(var(--ink-rgb) / 0.07); }
+.acao-item:active { background: rgb(var(--ink-rgb) / 0.11); }
+
+/* ---------------------------------------------------------------------------
+   12. Toast — cápsula cinza escura, sem material
+   ------------------------------------------------------------------------- */
+#toast {
+  position: fixed;
+  bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  max-width: min(340px, 88vw);
+  padding: 13px 20px;
+  border-radius: 22px;
+  background: #2c2c32;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  transition: opacity 0.25s var(--ease-one), transform 0.3s var(--ease-one);
+}
+#toast.error { background: #7a2a20; }
+
+/* ---------------------------------------------------------------------------
+   13. Estados vazios / carregando
+   ------------------------------------------------------------------------- */
+.empty-state {
+  gap: 10px;
+  padding: 34px 18px;
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--sup-1);
+}
+.empty-state span { font-size: 13px; color: var(--txt-3); }
+.loading-hint { color: var(--txt-3); font-size: 13.5px; }
+
+/* ---------------------------------------------------------------------------
+   14. Carteira — grupos recolhíveis e a faixa de cards de resumo
+       Os grupos são <details>, não .row, então precisam da mesma detecção de
+       início e fim de sequência pra virarem um bloco só (ver seção 7).
+   ------------------------------------------------------------------------- */
+.scr-scroll > .grupo-ativos {
+  position: relative;
+  /* !important porque o markup traz style="margin:2px 0" inline, e esses 2px
+     abrem fresta entre os blocos, desmanchando a leitura de bloco único. */
+  margin: 0 !important;
+  background: var(--sup-1);
+}
+.scr-scroll > .grupo-ativos > summary { padding: 15px 18px !important; }
+.grupo-ativos + .grupo-ativos { border-top: none; }
+.scr-scroll > .grupo-ativos:has(+ .grupo-ativos)::after {
+  content: "";
+  position: absolute;
+  left: 18px; right: 0; bottom: 0;
+  height: 1px;
+  background: var(--linha);
+}
+.scr-scroll > .grupo-ativos:first-child,
+.scr-scroll > :not(.grupo-ativos) + .grupo-ativos {
+  border-top-left-radius: var(--radius-grupo);
+  border-top-right-radius: var(--radius-grupo);
+}
+.scr-scroll > .grupo-ativos:last-child,
+.scr-scroll > .grupo-ativos:has(+ :not(.grupo-ativos)) {
+  border-bottom-left-radius: var(--radius-grupo);
+  border-bottom-right-radius: var(--radius-grupo);
+}
+.grupo-ativos > summary { transition: background 0.2s var(--ease-one); }
+.grupo-ativos > summary:hover { background: rgb(var(--ink-rgb) / 0.05); }
+/* Ativos dentro de um grupo aberto herdam o fundo do bloco: uma segunda camada
+   por cima clarearia essas linhas em relação às de fora. O `.scr-scroll` na
+   frente é só pra empatar em especificidade com `.scr-scroll .row:first-child`,
+   senão o raio daquela regra vence e sobra um canto fantasma aqui dentro. */
+.scr-scroll .grupo-ativos > .row {
+  position: relative;
+  padding: 13px 18px;
+  border-bottom: none;
+  background: none;
+  border-radius: 0;
+}
+.scr-scroll .grupo-ativos > .row:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 18px; right: 0; bottom: 0;
+  height: 1px;
+  background: var(--linha);
+}
+.grupo-titulo {
+  margin: 18px 0 6px;
+  font: 600 13px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-accent);
+}
+
+/* Faixa horizontal de cards por grupo. Sangra até a borda da tela pra ficar
+   evidente que há mais coisa pro lado. */
+.grupos-resumo {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  margin: 0 -20px 16px;
+  padding: 2px 20px;
+  scroll-padding-left: 20px;
+}
+.grupos-resumo::-webkit-scrollbar { width: 0; height: 0; }
+.grupo-card {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 122px;
+  padding: 13px 15px;
+  border: none;
+  border-radius: 20px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-body);
+  background: var(--sup-1);
+  transition: transform 0.22s var(--ease-one), background 0.2s var(--ease-one);
+}
+.grupo-card:hover { background: var(--sup-2); }
+.grupo-card:active { transform: scale(0.96); }
+.grupo-card-nome {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--txt-2);
+  white-space: nowrap;
+}
+.grupo-card-valor {
+  font: 600 17px var(--font-heading);
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.grupo-card-qtd { font-size: 11px; color: var(--txt-3); }
+
+/* Carrossel de gráficos do Dashboard */
+.carrossel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  margin-bottom: 8px;
+}
+.carrossel::-webkit-scrollbar { width: 0; height: 0; }
+.carrossel-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; }
+.carrossel-slide > .card { margin-bottom: 0 !important; height: 100%; }
+.carrossel-pontos { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
+.carrossel-pontos .ponto {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--ink-rgb) / 0.2);
+  transition: background 0.3s var(--ease-one), width 0.3s var(--ease-one);
+}
+/* O ponto ativo VIRA UMA BARRINHA em vez de só mudar de cor — é como o One UI
+   marca a página corrente na tela inicial e nos carrosséis do sistema. */
+.carrossel-pontos .ponto.ativo { width: 18px; border-radius: 3px; background: var(--color-accent); }
+
+/* Central de notificações (o markup e o arrastar-pra-dispensar vêm de base.css) */
+.notif-wrap { border-radius: 20px; margin-bottom: 8px; }
+.notif-acao { background: #1c5c39; }
+.notif-armado .notif-acao { background: var(--color-positivo-forte); }
+.notif-card { padding: 14px 16px; border-radius: 20px; background: var(--sup-1); }
+.notif-badge {
+  min-width: 17px; height: 17px;
+  border-radius: var(--radius-pill);
+  font: 700 10px/17px var(--font-body);
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------
+   15. Ajustes finos
+   ------------------------------------------------------------------------- */
+.hr { height: 1px; background: var(--color-divider); }
+.text-muted { color: var(--txt-2); }
+.privacy-value, .stat-value { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+::selection { background: rgba(185, 241, 90, 0.18); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+
+/* Barra de rolagem escondida: o app tem formato de celular, e a calha permanente
+   na borda direita da coluna destoa. Rolagem por roda, trackpad, teclado e toque
+   continua igual — sai só o desenho. */
+.scr-scroll, .dialog, .dialog-body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scr-scroll::-webkit-scrollbar,
+.dialog::-webkit-scrollbar,
+.dialog-body::-webkit-scrollbar { width: 0; height: 0; }
+/* Folha com corpo rolável (formulários longos) */
+.dialog.folha-rolavel { overflow: hidden; }
+.dialog.folha-rolavel .dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.acoes-lista { display: flex; flex-direction: column; gap: 6px; }
+.acao-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font: 500 15px var(--font-body);
+  color: var(--color-text);
+  background: none;
+}
+.acao-item svg { flex: none; opacity: 0.8; }
+
+/* ---------------------------------------------------------------------------
+   16. Retoques em markup com estilo inline
+       Barras de progresso e swatches nascem com style="" e sem classe, então o
+       gancho é o próprio atributo. Só formato: se o markup mudar, o efeito some
+       sem quebrar layout.
+   ------------------------------------------------------------------------- */
+[style*="height:6px"] {
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--sup-3) !important;
+}
+[style*="width:8px;height:8px"] { border-radius: 3px; }
+[style*="width:100%;background:var(--color-accent"] { border-radius: 8px 8px 3px 3px; }
+
+/* ---------------------------------------------------------------------------
+   17. Movimento
+       Mesmo sistema do tema de vidro (mesma cascata, mesmos ganchos), com a
+       curva da Samsung no lugar da da Apple: desaceleração um pouco mais curta e
+       um retorno leve no que APARECE, que é o balanço característico do One UI.
+       Todo keyframe usa fill-mode `backwards`, nunca `forwards`: assim o estado
+       final é o estado natural do elemento, e uma animação interrompida deixa o
+       conteúdo visível em vez de preso invisível.
+   ------------------------------------------------------------------------- */
+@keyframes one-subir { from { opacity: 0; transform: translateY(9px); } }
+@keyframes one-surgir { from { opacity: 0; } }
+
+.scr-scroll > * { animation: one-subir var(--dur-entrada) var(--ease-one) backwards; }
+.scr-scroll > *:nth-child(1) { animation-delay: 0ms; }
+.scr-scroll > *:nth-child(2) { animation-delay: calc(var(--passo-cascata) * 1); }
+.scr-scroll > *:nth-child(3) { animation-delay: calc(var(--passo-cascata) * 2); }
+.scr-scroll > *:nth-child(4) { animation-delay: calc(var(--passo-cascata) * 3); }
+.scr-scroll > *:nth-child(5) { animation-delay: calc(var(--passo-cascata) * 4); }
+.scr-scroll > *:nth-child(6) { animation-delay: calc(var(--passo-cascata) * 5); }
+.scr-scroll > *:nth-child(n+7) { animation-delay: calc(var(--passo-cascata) * 6); }
+
+.view.active { animation: one-surgir 0.3s var(--ease-one); }
+
+/* Traço dos gráficos de linha. O gancho é pathLength="1", que só as polylines de
+   gráfico carregam. Curva ease-out e não a do tema: um traço tem que sair em
+   velocidade quase constante, como uma caneta. */
+svg polyline[pathLength="1"] {
+  stroke-dasharray: 1;
+  animation: one-desenhar var(--dur-grafico) ease-out backwards;
+}
+@keyframes one-desenhar { from { stroke-dashoffset: 1; } }
+svg:has(polyline[pathLength="1"]) polygon { animation: one-surgir 1s var(--ease-one) 0.5s backwards; }
+svg:has(polyline[pathLength="1"]) circle { animation: one-surgir 0.5s var(--ease-one) 1.1s backwards; }
+
+svg[viewBox="0 0 120 120"] { animation: one-donut var(--dur-donut) var(--ease-one) backwards; }
+@keyframes one-donut {
+  from { opacity: 0; transform: rotate(-100deg) scale(0.75); }
+  60%  { opacity: 1; }
+}
+
+[style*="width:100%;background:var(--color-accent"] {
+  transform-origin: bottom;
+  animation: one-crescer-y var(--dur-barra) var(--ease-one) 0.2s backwards;
+}
+@keyframes one-crescer-y { from { transform: scaleY(0); opacity: 0; } }
+[style*="height:6px"] > div {
+  transform-origin: left;
+  animation: one-crescer-x var(--dur-barra) var(--ease-one) 0.25s backwards;
+}
+@keyframes one-crescer-x { from { transform: scaleX(0); } }
+
+.grupo-ativos[open] > *:not(summary) { animation: one-subir 0.38s var(--ease-one) backwards; }
+
+/* Feedback de toque só nas linhas clicáveis (o gancho é o cursor:pointer que os
+   views já põem inline): piscar uma linha inerte prometeria uma ação que não
+   existe. */
+.row[style*="cursor:pointer"]:active { background: var(--sup-2); }
+
+.fab { animation: one-fab var(--dur-entrada) var(--ease-one-forte) 0.2s backwards; }
+@keyframes one-fab { from { opacity: 0; transform: scale(0.4); } }
+.notif-badge { animation: one-fab 0.5s var(--ease-one-forte) 0.15s backwards; }
+.loading-hint { animation: one-pulsar 1.4s ease-in-out infinite; }
+@keyframes one-pulsar { 50% { opacity: 0.4; } }
+
+/* Regra universal em vez de listar cada animação: o que for acrescentado depois
+   já nasce coberto. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   18. Tela de Ajustes — a lista agrupada do One UI.
+
+       As classes .ajuste- e .ajustes- existem só no arquivo de tema (nem
+       base.css nem layout.css as conhecem), então aqui vem estrutura E pintura,
+       diferente do resto deste arquivo.
+
+       O formato é o mesmo que os Ajustes do Galaxy usam da primeira à última
+       tela: título de categoria NO ACENTO (o traço mais reconhecível das
+       Configurações da Samsung — no iOS ele seria cinza), as linhas dentro de UM
+       bloco arredondado, fio recuado até onde o texto começa, ícone quadrado
+       colorido à esquerda e a explicação embaixo do bloco, nunca antes dele.
+   ------------------------------------------------------------------------- */
+.ajustes-secao { margin-bottom: 32px; }
+.ajustes-titulo {
+  margin: 0 0 9px 6px;
+  font: 600 13.5px/1.3 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-accent);
+}
+/* O bloco é o GRUPO, não a linha: é o que faz várias opções lerem como uma lista
+   só. overflow:hidden recorta a primeira e a última nos cantos sem precisar de
+   raio em cada uma. */
+.ajustes-grupo {
+  position: relative;
+  border-radius: var(--radius-grupo);
+  overflow: hidden;
+  background: var(--sup-1);
+}
+.ajustes-nota {
+  margin: 9px 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--txt-3);
+}
+.ajuste-linha {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;   /* o One UI dá mais altura de linha que o iOS */
+  padding: 12px 18px;
+  border: none;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  transition: background 0.18s var(--ease-one);
+}
+button.ajuste-linha, a.ajuste-linha, label.ajuste-linha { cursor: pointer; }
+button.ajuste-linha:active, a.ajuste-linha:active { background: rgb(var(--ink-rgb) / 0.07); }
+label.ajuste-linha:focus-within { background: rgb(var(--ink-rgb) / 0.04); }
+.ajuste-linha:disabled { opacity: 0.45; cursor: default; }
+/* Fio desenhado no TOPO da linha de baixo, pra que a última nunca fique com um
+   fio solto encostado no canto do bloco. O segundo seletor cobre a lista que o
+   JS re-renderiza dentro de um <div> (os meses dos índices): a linha de ação
+   depois dele não é irmã das de dentro e ficaria sem fio. */
+.ajuste-linha + .ajuste-linha::before,
+.ajustes-grupo > * + .ajuste-linha::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 18px; right: 0;
+  height: 1px;
+  background: var(--linha);
+}
+.ajuste-linha:has(.ajuste-icone) + .ajuste-linha:has(.ajuste-icone)::before { left: 62px; }
+
+/* Ícone: squircle chapado na cor que a linha passa em --tint. Sem gradiente nem
+   brilho — o ícone do One UI é uma forma sólida. */
+.ajuste-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 11px;
+  background: var(--tint, var(--color-accent));
+}
+.ajuste-icone svg { display: block; }
+
+.ajuste-texto { flex: 1; min-width: 0; }
+.ajuste-rotulo {
+  display: block;
+  font: 500 15.5px/1.25 var(--font-body);
+  letter-spacing: -0.01em;
+}
+.ajuste-linha:not(:has(.ajuste-campo)) > .ajuste-rotulo { flex: 1; min-width: 0; }
+.ajuste-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--txt-3);
+}
+.ajuste-sub.destaque { color: var(--acc-claro); }
+.ajuste-valor {
+  flex: none;
+  max-width: 55%;
+  font-size: 14.5px;
+  color: var(--txt-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Campo embutido: sem moldura, alinhado à direita — a linha É o campo. 15px é
+   também o piso que evita o zoom automático ao focar num celular. */
+.ajuste-campo {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font: 500 15px var(--font-body);
+  color: var(--color-text);
+  text-align: right;
+}
+.ajuste-campo::placeholder { color: var(--txt-3); font-weight: 400; }
+.ajuste-seta { flex: none; display: flex; opacity: 0.5; }
+.ajuste-metricas { display: flex; flex: none; gap: 14px; }
+.ajuste-metrica { min-width: 58px; text-align: right; }
+.ajuste-metrica b {
+  display: block;
+  font: 600 14.5px/1.15 var(--font-heading);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.ajuste-metrica span {
+  display: block;
+  font: 500 10.5px/1.4 var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--txt-3);
+}
+/* Linha de ação: rótulo no acento, no fim do grupo a que pertence. */
+.ajuste-acao > .ajuste-rotulo { font-weight: 600; color: var(--color-accent); }
+/* Linha destrutiva: sozinha no grupo, centralizada e vermelha. */
+.ajuste-perigo {
+  justify-content: center;
+  font: 600 15.5px var(--font-body);
+  color: var(--color-negativo-forte);
+}
+.ajuste-perigo:active { background: rgba(255, 95, 77, 0.12); }
+.ajustes-rodape {
+  margin: 26px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--txt-3);
+}
+/* Grupo de ajustes dentro de uma folha (backup, restauração) */
+.dialog .ajustes-grupo { background: var(--sup-2); }
+.dialog .ajustes-nota { margin-inline: 4px; }
+
+/* Escolha da cor de destaque (Aparência) */
+.cores-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 10px;
+}
+.cor-opcao {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  /* O anel de seleção mora no botão e não na bolinha: assim ele cresce por fora,
+     sem comer a área colorida, que é justamente o que se está escolhendo. */
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: box-shadow 0.18s var(--ease-one), transform 0.18s var(--ease-one);
+}
+.cor-opcao span { display: block; width: 68%; aspect-ratio: 1; border-radius: 50%; }
+.cor-opcao:active { transform: scale(0.92); }
+.cor-opcao.on { box-shadow: inset 0 0 0 2px #fff; }
+.amostra-cor {
+  width: 18px; height: 18px;
+  flex: none;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+
+/* ---------------------------------------------------------------------------
+   19. Busca — estrutura em layout.css; aqui só cor, raio e estado.
+   ------------------------------------------------------------------------- */
+/* Campo de busca em cápsula: é a forma que o One UI dá a toda barra de busca. */
+.busca-bar .input { border-radius: var(--radius-pill); padding-left: 42px; }
+.busca-lupa { left: 16px; }
+.busca-filtros-btn { border-radius: var(--radius-pill); height: 46px; }
+.busca-contador {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.filtro-painel.aberto {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--sup-1);
+}
+.filtro-bloco > label, .filtro-bloco > div > label {
+  font: 500 12.5px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--txt-2);
+}
+.chips-ativos .chip { padding-right: 10px; }
+.busca-aviso {
+  border-radius: var(--radius-md);
+  background: var(--sup-1);
+  color: var(--txt-2);
+}
+.busca-secao b { color: var(--color-text); font-weight: 600; }
+.busca-sub { color: var(--txt-3); }
+.busca-row .badge { flex: none; }
+.busca-quebra {
+  border-radius: var(--radius-md);
+  background: var(--sup-1);
+  overflow: hidden;
+}
+.busca-quebra > summary { color: var(--color-neutral-200); }
+.busca-quebra[open] > summary { border-bottom: 1px solid var(--linha); }
+.quebra-nome { color: var(--color-neutral-200); }
+.quebra-nome span { color: var(--txt-3); font-size: 11px; }
+.quebra-barra { border-radius: var(--radius-pill); background: var(--sup-3); }
+.quebra-barra i { border-radius: inherit; background: var(--color-accent-500); }
+.quebra-barra i.neg { background: var(--color-negativo); }
+.quebra-cabecalho { color: var(--txt-2); border-bottom: 1px solid var(--linha); }
+.quebra-seta { color: var(--txt-3); transition: transform 0.2s var(--ease-one); }
+.busca-quebra[open] .quebra-seta { transform: rotate(90deg); }
+
+/* ---------------------------------------------------------------------------
+   20. Complemento do modo desktop (css/desktop.css, que é comum aos dois temas)
+       Lá a barra de baixo vira barra lateral e RE-ESTILIZA a pastilha do item
+       ativo — mas só a geometria dela (inset, raio, animação), porque o `content`
+       e o fundo vinham do tema. No celular este tema não tem pastilha nenhuma
+       (o One UI marca o ativo só por cor, e é o certo numa barra de 5 células);
+       na lateral, com a linha inteira disponível, ela volta.
+   ------------------------------------------------------------------------- */
+@media (min-width: 1024px) and (min-height: 600px) {
+  #tabbar .tabbar-btn[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    background: var(--acc-veu);
+    z-index: -1;
+  }
+  /* A lateral encosta na borda e o cabeçalho de cada tela vira sticky; sem fundo
+     próprio o título grande rolaria por cima do conteúdo. */
+  .scr-header { background: var(--color-bg); }
+
+  /* desktop.css põe um véu claro na .view pra que a margem que sobra dos lados
+     não mostre o fundo de blobs e leia como buraco. Aqui não há blobs — o fundo
+     JÁ é preto — e o véu só deixava a área de conteúdo mais clara que a barra
+     lateral, invertendo a hierarquia (no One UI o conteúdo é o preto e o que
+     flutua é que se levanta). Precisa do #app na frente pra ganhar da regra de
+     lá, que vem depois na cascata. */
+  #app .view.active { background: var(--color-bg); }
+}
+
+/* ---------------------------------------------------------------------------
+   21. Primeiro uso (#view-onboarding) — a tela de boas-vindas
+   ---------------------------------------------------------------------------
+   Contraparte da seção 20 de glass-components.css. O miolo de cada etapa é a
+   lista agrupada da seção 18 daqui, já pronta; o que precisa existir nos DOIS
+   temas é a moldura — sem ela a tela de boas-vindas fica sem estrutura nenhuma
+   neste tema, que é a armadilha descrita no CLAUDE.md.
+
+   Mesma estrutura, material do One UI: chapado em vez de translúcido, raio
+   grande, e o traço da etapa atual no azul do tema.
+   ------------------------------------------------------------------------- */
+
+.onb-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 26px;
+}
+
+/* Sem gradiente nem brilho interno: no One UI o ícone é cor chapada e canto
+   generoso — a mesma proporção de raio do .ajuste-icone, em escala de capa. */
+.onb-hero {
+  display: grid;
+  place-items: center;
+  width: 64px; height: 64px;
+  border-radius: 22px;
+  background: var(--tint, var(--color-accent));
+}
+
+.onb-passos { display: flex; align-items: center; gap: 6px; }
+.onb-passo {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--sup-2);
+  transition: width 0.28s var(--ease-one), background 0.28s var(--ease-one);
+}
+.onb-passo.feito { background: var(--acc-veu); }
+.onb-passo.atual {
+  width: 18px;
+  border-radius: 3px;
+  background: var(--color-accent);
+}
+
+.onb-contagem {
+  font: 600 11.5px/1 var(--font-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--txt-3);
+}
+
+.onb-intro {
+  margin: 0 6px 22px;   /* alinhado com o recuo do .ajustes-titulo daqui */
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--txt-2);
+}
+.onb-intro b { color: var(--color-text); font-weight: 600; }
+
+.onb-rodape {
+  position: sticky;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 10px;
+  border-radius: var(--radius-grupo);
+  background: var(--sup-1);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+}
+.onb-rodape .btn-primary { flex: 1; min-width: 140px; justify-content: center; }
+.onb-rodape .btn-block { flex-basis: 100%; }
+
+#view-onboarding .scr-scroll {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 12px;
+}
+
+
+
+
+/* ===========================================================================
+   COFRE — a pele (dez/2026)
+   ---------------------------------------------------------------------------
+   Princípios, nesta ordem:
+   1. Superfície = cor + FIO de 1px (box-shadow inset, pra não mexer no layout).
+   2. Cor só pra dado e pra ação principal. Rótulo é cinza; título de seção é
+      cinza em versalete; o acento não pinta texto decorativo.
+   3. O número é o maior elemento da tela, com centavos apagados e tnum.
+   4. Raio menor por dentro que por fora: card 14, campo/botão 10, tag 6.
+   =========================================================================== */
+body { font-feature-settings: "tnum", "cv11"; -webkit-font-smoothing: antialiased; }
+#app, .view, .scr-header { background: transparent; }
+::selection { background: var(--acc-veu); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* — 1. Cabeçalho: título firme, ícones sem disco — */
+.scr-kicker { display: none; }
+.scr-header { padding: 14px 16px 10px; }
+.scr-header h3 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.scr-header > :last-child { gap: 2px !important; }
+.scr-header .btn-icon { width: 38px; height: 38px; border-radius: var(--radius-md); background: none !important; }
+.scr-header .btn-icon svg { stroke: var(--txt-2); transition: stroke 0.15s; }
+.scr-header .btn-icon:hover { background: var(--sup-2) !important; }
+.scr-header .btn-icon:hover svg { stroke: var(--color-text); }
+.scr-header .btn-icon:active { background: var(--sup-3) !important; transform: scale(0.94); }
+.notif-badge { background: var(--color-negativo-forte); color: #fff; font-weight: 600; }
+.scr-scroll { padding-left: 16px; padding-right: 16px; }
+
+/* — 2. Card — */
+.card {
+  padding: 16px;
+  gap: 10px;
+  border-radius: var(--radius-card);
+  background: var(--sup-1);
+  box-shadow: inset 0 0 0 1px var(--fio);
+}
+.card + .card { margin-top: 10px; }
+.elev-sm, .elev-md { box-shadow: inset 0 0 0 1px var(--fio); }
+.elev-lg { box-shadow: inset 0 0 0 1px var(--fio), var(--shadow-md); }
+.card-kicker {
+  font: 500 var(--fs-rot)/1.3 var(--font-body);
+  color: var(--txt-2);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.card-title { font-size: var(--fs-titulo); font-weight: 600; letter-spacing: -0.015em; }
+.card-body { font-size: 13.5px; color: var(--txt-2); }
+button.card, .grp-card, .at-card, .inv-card { transition: box-shadow 0.18s var(--ease-one), background 0.18s var(--ease-one), transform 0.18s var(--ease-one); }
+@media (hover: hover) {
+  button.card:hover, .grp-card:hover, .at-card:hover, .inv-card:hover { box-shadow: inset 0 0 0 1px var(--fio-forte); background: #15161a; }
+}
+
+/* Títulos de seção: versalete cinza. É rótulo de navegação, não destaque. */
+.secao-titulo, .ajustes-titulo, .grupo-titulo, .at-titulo {
+  font: 600 var(--fs-micro)/1.3 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt-3);
+}
+.secao-titulo { margin: 28px 0 10px 2px; }
+.ajustes-titulo { margin: 0 0 8px 2px; }
+.at-titulo span { color: var(--txt-2); letter-spacing: 0; text-transform: none; font-size: var(--fs-rot); }
+
+/* — 3. Estatísticas — */
+.stat-grid { gap: 8px; }
+.stat-grid > div { padding: 14px; border-radius: var(--radius-card); background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); }
+.stat-grid .stat-label { font: 500 var(--fs-rot)/1.3 var(--font-body); color: var(--txt-2); }
+.stat-grid .stat-value { font: 600 19px var(--font-heading); letter-spacing: -0.025em; }
+
+/* — 4. Botões — */
+.btn {
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: var(--radius-md);
+  font: 500 14px var(--font-body);
+  letter-spacing: -0.005em;
+  transition: background 0.15s var(--ease-one), box-shadow 0.15s var(--ease-one), transform 0.12s var(--ease-one);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--color-accent); color: var(--color-on-accent); font-weight: 600; }
+.btn-primary:hover { background: var(--acc-claro); }
+.btn-primary:active { background: var(--acc-escuro); }
+.btn-secondary { background: var(--sup-2); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--fio); }
+.btn-secondary:hover { background: var(--sup-3); box-shadow: inset 0 0 0 1px var(--fio-forte); }
+.btn-ghost { color: var(--txt-2); }
+.btn-ghost:hover { background: var(--sup-2); color: var(--color-text); }
+.btn-danger { background: color-mix(in srgb, var(--color-negativo) 12%, transparent); color: var(--color-negativo); box-shadow: none; }
+.btn-danger:hover { background: color-mix(in srgb, var(--color-negativo) 20%, transparent); }
+.btn-icon { border-radius: var(--radius-md); }
+
+/* Segmentado: selecionado é uma superfície que sobe, não um bloco de cor. */
+.seg { padding: 3px; border-radius: var(--radius-md); background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio); }
+.seg-opt { padding: 6px 14px; border-radius: 7px; font-size: 13.5px; font-weight: 500; }
+.seg-opt:has(input:checked) { background: var(--sup-3); color: var(--color-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--fio-forte); }
+.seg-opt:not(:has(input:checked)):hover { background: none; color: var(--color-text); }
+
+.chip { border-radius: var(--radius-pill); background: var(--sup-2); color: var(--txt-2); box-shadow: inset 0 0 0 1px var(--fio); font-weight: 500; }
+.chip:hover { color: var(--color-text); }
+.chip.on { background: var(--acc-veu); color: var(--acc-claro); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent); }
+
+/* Filtros/atalhos em fileira: contorno fino; ligado vira texto claro em superfície. */
+.filtros { gap: 6px; min-height: 36px; }
+.filtros button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font: 500 13.5px var(--font-body);
+  color: var(--txt-2);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--fio-forte);
+  transition: color 0.15s, background 0.15s;
+}
+.filtros button:hover { color: var(--color-text); background: var(--sup-2); }
+.filtros button[aria-pressed="true"] { font-weight: 600; color: var(--color-on-accent); background: var(--color-accent); box-shadow: none; }
+
+/* — 5. Campos — */
+.input, select.input, textarea.input {
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background: var(--sup-2);
+  box-shadow: inset 0 0 0 1px var(--fio);
+  font-size: 15px;
+}
+.input:hover { background-color: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio-forte); }
+.input:focus, .input:focus-visible {
+  background-color: var(--sup-2);
+  box-shadow: inset 0 0 0 1px var(--color-accent), 0 0 0 3px var(--acc-veu);
+}
+.field > label { font: 500 var(--fs-rot) var(--font-body); color: var(--txt-2); margin-bottom: 6px; }
+
+input[type="checkbox"] { width: 42px; height: 24px; background: var(--sup-3); box-shadow: inset 0 0 0 1px var(--fio); }
+input[type="checkbox"]::after { top: 3px; left: 3px; width: 18px; height: 18px; background: #8b8d95; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+input[type="checkbox"]:checked { background: var(--color-accent); box-shadow: none; }
+input[type="checkbox"]:checked::after { transform: translateX(18px); background: #fff; }
+
+/* — 6. Lista agrupada: bloco com fio em volta (box-shadow por borda) — */
+.scr-scroll .row {
+  padding: 13px 16px;
+  background: var(--sup-1);
+  box-shadow: inset 1px 0 0 var(--fio), inset -1px 0 0 var(--fio);
+  transition: background 0.15s var(--ease-one);
+}
+.scr-scroll .row:first-child,
+.scr-scroll :not(.row) + .row {
+  box-shadow: inset 1px 0 0 var(--fio), inset -1px 0 0 var(--fio), inset 0 1px 0 var(--fio);
+}
+.scr-scroll .row:last-child,
+.scr-scroll .row:has(+ :not(.row)) {
+  box-shadow: inset 1px 0 0 var(--fio), inset -1px 0 0 var(--fio), inset 0 -1px 0 var(--fio);
+}
+.scr-scroll :is(.row:first-child, :not(.row) + .row):is(:last-child, :has(+ :not(.row))) {
+  box-shadow: inset 0 0 0 1px var(--fio);
+}
+.scr-scroll .row::after { left: 16px; right: 16px; }
+.scr-scroll .row:has(.badge)::after { left: 64px; }
+.scr-scroll .grupo-ativos > .row { box-shadow: none; }
+@media (hover: hover) { .row[style*="cursor:pointer"]:hover { background: #15161a; } }
+.row[style*="cursor:pointer"]:active { background: var(--sup-2); }
+
+.badge { width: 36px; height: 36px; border-radius: var(--radius-icone); font: 600 12.5px var(--font-body); }
+
+.tag { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
+.tag-accent { background: color-mix(in srgb, var(--color-negativo) 14%, transparent); color: var(--color-negativo); }
+.dialog .tag-accent { background: var(--acc-veu); color: var(--acc-claro); }
+.tag-neutral { background: var(--sup-3); color: var(--color-neutral-300); }
+.tag-outline { background: transparent; color: var(--txt-2); box-shadow: inset 0 0 0 1px var(--fio-forte); }
+.tag-strike { background: var(--sup-2); color: var(--txt-3); }
+
+/* — 7. Navegação de mês: régua fina, não cápsula cheia — */
+.month-nav { padding: 4px; margin-bottom: 14px; border-radius: 12px; background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); }
+.month-nav button { width: 34px; height: 34px; border-radius: var(--radius-sm); }
+.month-nav button:hover { background: var(--sup-2); }
+.month-nav button:active { background: var(--sup-3); transform: scale(0.94); }
+.month-nav .month-label { font: 600 15px var(--font-heading); letter-spacing: -0.015em; }
+
+/* — 8. Barra de navegação: material escuro com desfoque e um ponto no ativo — */
+.tabbar-shell {
+  background: var(--nav-bg);
+  -webkit-backdrop-filter: saturate(140%) blur(18px);
+          backdrop-filter: saturate(140%) blur(18px);
+  border-top: 1px solid var(--fio);
+}
+.tabbar-row { height: 60px; }
+.tabbar-btn svg { stroke: var(--txt-3); transition: stroke 0.15s; }
+.tabbar-btn span.label, .tabbar-btn .label-longa { color: var(--txt-3) !important; font-weight: 500 !important; font-size: 10.5px; }
+.tabbar-btn[aria-current="page"] svg { stroke: var(--color-text); }
+.tabbar-btn[aria-current="page"] .label,
+.tabbar-btn[aria-current="page"] .label-longa { color: var(--color-text) !important; font-weight: 600 !important; }
+@media (max-width: 1023.98px), (max-height: 599.98px) {
+  .tabbar-row .tabbar-btn[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    bottom: 9px; left: 50%;
+    width: 4px; height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+}
+.tabbar-shell.expandido [data-tab="mais"] svg { stroke: var(--color-text); }
+.tabbar-shell.expandido [data-tab="mais"] .label { color: var(--color-text) !important; }
+.tabbar-more-row { box-shadow: inset 0 -1px 0 var(--fio); }
+
+.fab { background: var(--color-accent); border-radius: 16px; box-shadow: 0 6px 18px rgba(3, 4, 8, 0.6); }
+.fab svg { stroke: var(--color-on-accent); }
+@media (max-width: 767.98px) {
+  #tabbar { z-index: 30; }
+  body:has(.view.active.has-fab) .tabbar-row { padding-right: 62px; }
+  .fab { right: 8px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; border-radius: 14px; }
+  .view.has-fab .scr-scroll { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* — 9. Folhas e janelas — */
+.dialog-backdrop { background: rgba(4, 5, 8, 0.62); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.dialog {
+  gap: 14px;
+  padding: 8px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: var(--sup-folha);
+  box-shadow: inset 0 1px 0 var(--fio-forte), 0 -12px 40px rgba(3, 4, 8, 0.6);
+  animation-duration: 0.3s;
+}
+.dialog::before { width: 36px; background: rgb(var(--ink-rgb) / 0.18); }
+.dialog-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.dialog-backdrop.centralizado .dialog { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--fio-forte), var(--shadow-lg); }
+.dialog .ajustes-grupo { background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio); }
+.acao-item { border-radius: var(--radius-md); padding: 12px; font-size: 14.5px; }
+.acao-item:hover { background: var(--sup-2); }
+.acao-item:active { background: var(--sup-3); }
+
+/* — 10. Toast: barra escura com fio, o tipo dita a marca à esquerda — */
+#toast {
+  padding: 12px 16px 12px 14px;
+  border-radius: 12px;
+  background: #1c1d22;
+  color: var(--color-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--fio-forte), inset 3px 0 0 var(--color-positivo), var(--shadow-md);
+}
+#toast.error { background: #24181a; box-shadow: inset 0 0 0 1px var(--fio-forte), inset 3px 0 0 var(--color-negativo), var(--shadow-md); }
+
+/* — 11. Vazio e carregando — */
+.empty-state { padding: 32px 18px; border-radius: var(--radius-card); background: transparent; box-shadow: inset 0 0 0 1px var(--fio); border: 1px dashed transparent; }
+.empty-state span { color: var(--txt-3); }
+.empty-state svg { opacity: 0.6; }
+.loading-hint {
+  display: block;
+  height: 64px;
+  border-radius: var(--radius-card);
+  color: transparent !important;
+  background: linear-gradient(90deg, var(--sup-1) 0%, var(--sup-2) 50%, var(--sup-1) 100%) 0 0 / 200% 100%;
+  box-shadow: inset 0 0 0 1px var(--fio);
+  animation: cofre-brilho 1.3s linear infinite;
+}
+@keyframes cofre-brilho { to { background-position: -200% 0; } }
+
+/* — 12. Ajustes — */
+.ajustes-grupo { background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); border-radius: var(--radius-grupo); }
+.ajuste-linha { min-height: 52px; padding: 11px 16px; }
+.ajuste-linha + .ajuste-linha::before, .ajustes-grupo > * + .ajuste-linha::before { left: 16px; right: 16px; }
+.ajuste-linha:has(.ajuste-icone) + .ajuste-linha:has(.ajuste-icone)::before { left: 58px; }
+.ajuste-icone { width: 30px; height: 30px; border-radius: 8px; }
+.ajuste-rotulo { font-size: 15px; font-weight: 500; }
+.ajuste-acao > .ajuste-rotulo { color: var(--acc-claro); }
+.ajuste-perigo { color: var(--color-negativo); }
+@media (hover: hover) { button.ajuste-linha:hover, a.ajuste-linha:hover, label.ajuste-linha:hover { background: rgb(var(--ink-rgb) / 0.025); } }
+.cor-opcao.on { box-shadow: inset 0 0 0 2px var(--color-text); }
+
+/* — 13. Busca — */
+.busca-bar .input { border-radius: var(--radius-md); }
+.busca-filtros-btn { border-radius: var(--radius-md); height: 44px; }
+.filtro-painel.aberto, .busca-aviso, .busca-quebra { box-shadow: inset 0 0 0 1px var(--fio); }
+
+/* — 14. Carteira e grupos — */
+.scr-scroll > .grupo-ativos { box-shadow: inset 1px 0 0 var(--fio), inset -1px 0 0 var(--fio); }
+.grupo-card { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--fio); }
+.carrossel-pontos .ponto.ativo { background: var(--color-text); width: 14px; }
+.notif-card { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--fio); }
+.notif-acao { background: color-mix(in srgb, var(--color-positivo) 35%, #0b0c0e); }
+
+/* ===========================================================================
+   COFRE — blocos do Dashboard, Cartão, Investimentos (estrutura em base.css)
+   =========================================================================== */
+
+/* O número da tela. */
+.fig { font: 600 var(--fs-num-xg)/1.08 var(--font-heading); letter-spacing: -0.045em; }
+.fig small { font-weight: 500; letter-spacing: -0.02em; color: var(--txt-3); }
+.fig.md { font-size: var(--fs-num-g); }
+.fig.at-val { font-size: var(--fs-num-m); letter-spacing: -0.035em; }
+.hero { padding: 10px 2px 18px; }
+.hero-rot { font: 500 13px var(--font-body); color: var(--txt-2); margin-bottom: 4px; }
+.hero-sub { color: var(--txt-2); }
+.hero .chip, .hero-sub .chip { margin-top: 0; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--sup-2); }
+
+/* Ações: no celular, uma fileira rolável de botões compactos (antes eram seis
+   ladrilhos de 76px que empurravam o conteúdo pra baixo da dobra). O primeiro é
+   a ação principal da tela. */
+@media (max-width: 1023.98px), (max-height: 599.98px) {
+  .acoes-3, .acoes-3.acoes-5 {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px 16px;
+    padding: 1px 16px;
+    max-width: none;
+  }
+  .acoes-3::-webkit-scrollbar { display: none; }
+  .acoes-3 > .card.acao,
+  .acoes-3 > .card.acao:only-child,
+  .acoes-5 > .card.acao:nth-child(n) {
+    flex: none;
+    flex-direction: row;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px 0 12px;
+    border-radius: var(--radius-md);
+    font: 500 13.5px var(--font-body);
+    white-space: nowrap;
+    grid-column: auto;
+  }
+  .acoes-3 > .card.acao svg { width: 17px; height: 17px; stroke: var(--txt-2); }
+  .acoes-3 > .card.acao:first-child { background: var(--color-accent); color: var(--color-on-accent); box-shadow: none; font-weight: 600; }
+  .acoes-3 > .card.acao:first-child svg { stroke: currentColor; }
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+  .acoes-3 > .card.acao, .acoes-3 > .card.acao:only-child { border-radius: var(--radius-md); font-weight: 500; }
+  .acoes-3 > .card.acao:first-child { background: var(--color-accent); font-weight: 600; }
+}
+
+.bloco-h h4 { font: 600 15px var(--font-body); letter-spacing: -0.01em; }
+.bloco-ver { color: var(--txt-2); font-weight: 500; }
+.bloco-ver:hover { color: var(--color-text); }
+
+/* "Para onde foi"/"De onde veio": régua fina segmentada, não pílulas gordas. */
+.pilulas { height: 10px; gap: 3px; }
+.pilulas i { min-width: 6px; border-radius: 3px; }
+.leg { gap: 14px 16px; margin-top: 16px; }
+.leg > div { font-size: var(--fs-rot); color: var(--txt-2); }
+.leg i { width: 8px; height: 8px; border-radius: 2px; }
+.leg b { font: 600 15px var(--font-body); letter-spacing: -0.015em; margin-top: 2px; }
+
+.vence { min-height: 58px; }
+.vence + .vence { border-top: 1px solid var(--linha); }
+.vence-tit { font: 500 14.5px var(--font-body); }
+.vence-sub { color: var(--txt-3); }
+.vence-val { font: 600 14.5px var(--font-body); letter-spacing: -0.015em; }
+.cal { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio); font: 600 14px var(--font-body); }
+.cal span { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--txt-3); }
+.cal.atrasada { background: color-mix(in srgb, var(--color-negativo) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-negativo) 30%, transparent); }
+.check span { width: 22px; height: 22px; border: 1.5px solid var(--txt-3); border-radius: 7px; transition: background 0.15s, border-color 0.15s; }
+.check:hover span { border-color: var(--txt-2); }
+.check svg { width: 13px; height: 13px; }
+
+.graf-leg { color: var(--txt-2); font-size: var(--fs-rot); }
+.graf-leg i { border-radius: 2px; }
+.meses button { color: var(--txt-3); font-size: 12px; }
+.meses button[aria-pressed="true"] { color: var(--color-text); font-weight: 600; }
+
+/* Cartão metal / total investido. */
+.metal { border-radius: 16px; box-shadow: inset 0 0 0 1px var(--fio-forte), inset 0 1px 0 rgb(var(--ink-rgb) / 0.06); }
+.metal-tit { font: 600 14px var(--font-body); color: var(--txt-2); }
+.cartao-nome { font-weight: 500; color: var(--txt-2); }
+.cartao-logo { border-radius: 6px; font-weight: 600; font-size: 12px; padding: 5px 9px; }
+
+.cat { padding: 9px 0; }
+.cat-l { font-size: 13.5px; }
+.barra { height: 6px; border-radius: 3px; background: var(--sup-3); }
+.barra i { border-radius: 3px; }
+.rosca-c { color: var(--txt-2); }
+
+/* Investimentos */
+.tiles { gap: 8px; }
+.tile-rot { color: var(--txt-2); font-size: var(--fs-rot); }
+.tile-val { font-weight: 600; letter-spacing: -0.025em; }
+.tile-nota { color: var(--txt-3); }
+.grp-grid, .at-grid { gap: 8px; }
+.grp-card[aria-pressed="true"] { background: #16171b; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.grp-nome i { border-radius: 2px; }
+.at-nome { color: var(--color-neutral-300); }
+.at-pe { border-top-color: var(--linha); }
+.at-linha { color: var(--txt-2); }
+
+/* Inventário, calendário de série, conversor */
+.inv-destaque, .inv-nfe-topo { background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); }
+.inv-sec { border-color: var(--fio); border-radius: 12px; }
+.inv-grupo-destaque .inv-grupo-cab { border-left-width: 2px; }
+.mes-grid button { border-radius: var(--radius-sm); border-color: var(--fio); }
+.mes-grid button[aria-pressed="true"] { background: var(--sup-3); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.mes-grid button[data-renova][aria-pressed="true"]::after { background: var(--color-accent); }
+
+/* PIN */
+.pin-tecla { background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio); font-weight: 500; }
+.pin-tecla-func { background: transparent; box-shadow: none; }
+.pin-tecla-ok { background: var(--color-accent); color: var(--color-on-accent); box-shadow: none; }
+
+/* Onboarding */
+.onb-hero { border-radius: 16px; }
+.onb-passo.atual { background: var(--color-text); width: 16px; border-radius: 2px; }
+.onb-rodape { background: var(--sup-folha); box-shadow: inset 0 0 0 1px var(--fio-forte), var(--shadow-md); border-radius: 16px; }
+
+/* Movimento de entrada mais curto. */
+@keyframes one-subir { from { opacity: 0; transform: translateY(6px); } }
+
+/* Desktop: a lateral ganha a mesma superfície e o ativo vira faixa sutil. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .tabbar-shell { -webkit-backdrop-filter: none; backdrop-filter: none; background: #0e0f12; border-top: 0; box-shadow: inset -1px 0 0 var(--fio); }
+  #tabbar .tabbar-btn[aria-current="page"]::before { background: var(--sup-2); box-shadow: inset 0 0 0 1px var(--fio); }
+  #tabbar .tabbar-btn[aria-current="page"] svg { stroke: var(--color-accent); }
+  .scr-header { background: var(--color-bg); box-shadow: inset 0 -1px 0 var(--fio); }
+}
+
+/* Atalhos do Início ("Ir para"): navegação, não ação — texto com seta, sem
+   contorno, pra não ler como uma segunda fileira de botões. */
+.filtros.atalhos { gap: 2px; margin-top: -4px; }
+.filtros.atalhos button { box-shadow: none; padding: 0 10px; color: var(--txt-2); background: none; }
+.filtros.atalhos button::after { content: "›"; margin-left: 5px; color: var(--txt-3); font-size: 15px; }
+.filtros.atalhos button:first-child { padding-left: 2px; }
+.filtros.atalhos button:hover { color: var(--color-text); background: none; }
+
+/* Tags clicáveis (o tipo do novo lançamento) são CONTROLES, não etiquetas:
+   alvo de toque de controle e o selecionado em latão. */
+.tag[data-type] { padding: 8px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--fio); transition: background 0.15s, color 0.15s; }
+.tag[data-type].tag-neutral { background: var(--sup-2); color: var(--txt-2); }
+.tag[data-type].tag-neutral:hover { color: var(--color-text); }
+.dialog .tag[data-type].tag-accent { background: var(--acc-veu); color: var(--acc-claro); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent); font-weight: 600; }
+
+/* Seletor de arquivo nativo: o botão do navegador vira um botão do tema. */
+input[type="file"] { font: 400 13px var(--font-body); color: var(--txt-2); }
+input[type="file"]::file-selector-button {
+  margin-right: 10px; padding: 6px 12px; border: 0; border-radius: var(--radius-sm);
+  font: 500 13px var(--font-body); color: var(--color-text);
+  background: var(--sup-3); cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: #2c2e34; }
+
+/* Selects com a mesma seta em todo navegador. */
+select.input, select.input:hover, select.input:focus {
+  -webkit-appearance: none; appearance: none; padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9ca4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+
+/* Cartão "Total investido": sem o vão de 170px no meio. */
+.metal:not(.cartao-fisico) { min-height: 132px; }
+
+/* ===========================================================================
+   PROTÓTIPO (redesenho aprovado, dez/2026) — a última palavra do tema padrão.
+   Vem depois da pele COFRE e ganha dela. Só formato e tinta: as cores saem dos
+   tokens (escuro ou claro), então nada aqui sabe em que modo está.
+   ========================================================================= */
+/* Título grande, como o h2 do protótipo. */
+.scr-header { padding: 12px 20px 6px; }
+.scr-header h3 { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.scr-scroll { padding-left: 20px; padding-right: 20px; }
+
+/* Mês: a pílula ".mes" do protótipo, sem a cápsula cinza em volta. */
+.month-nav { display: flex; justify-content: flex-start; gap: 2px; padding: 0; margin: 2px 0 18px; background: none; border-radius: 0; box-shadow: none; }
+.month-nav button.month-pill { flex: none; height: 34px; padding: 0 10px 0 13px; border-radius: 10px; background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); font-size: 15px; }
+.month-nav button:not(.month-pill) { width: 34px; height: 34px; border-radius: 10px; }
+.scr-header .month-nav { margin: 0; }
+
+/* Ação principal: a tinta do texto (sem acento). */
+.btn-primary, .btn-primary:hover { background: var(--color-text); color: var(--color-bg); }
+.btn-primary:active { background: var(--txt-2); }
+.btn-secondary { background: var(--sup-2); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--fio); }
+.acoes-3 > .card.acao:first-child { background: var(--color-text) !important; color: var(--color-bg) !important; }
+.acoes-3 > .card.acao:first-child svg { stroke: var(--color-bg) !important; }
+.grp-card[aria-pressed="true"] { background: var(--sup-2); box-shadow: inset 0 0 0 1.5px var(--color-text); }
+.mes-grid button[aria-pressed="true"] { background: var(--color-text); color: var(--color-bg); box-shadow: none; }
+
+/* Barra de baixo: ativo = tinta e rótulo visível, como a .nav do protótipo. */
+.tabbar-row .tabbar-btn[aria-current="page"]::after { background: var(--color-text) !important; }
+#tabbar .tabbar-btn[aria-current="page"] svg { stroke: var(--color-text); }
+
+/* Cards: superfície + fio de 1px, raio 16 (o .bloco do protótipo). */
+.card, .hj-bloco, .hj-avisos { border-radius: 16px; }
+.card { background: var(--sup-1); box-shadow: inset 0 0 0 1px var(--fio); }
+
+/* Folha (modal): fundo do papel, alça e título como a .folha do protótipo. */
+.dialog { background: var(--color-bg); }
+.dialog-title { font-size: 18px; font-weight: 650; letter-spacing: -0.02em; }

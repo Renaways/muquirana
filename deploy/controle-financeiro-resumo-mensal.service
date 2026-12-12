@@ -1,0 +1,7 @@
+[Unit]
+Description=Controle Financeiro — resumo mensal via Telegram (a rota decide se hoje é o último dia do mês)
+After=controle-financeiro.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/controle-financeiro-v3/deploy/notificar.sh resumo_mensal

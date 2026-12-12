@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------
+# DADOS PESSOAIS: nunca vão pro git
+# ---------------------------------------------------------------
+data/
+*.db
+*.db-*
+*.bak*
+*.sqlite*
+*.log
+Extrato/
+*.xlsx
+*.xls
+*.ofx
+*.pdf
+
+# Scripts pontuais com dados do autor (nomes de clientes, valores)
+ajuste_*.py
+preencher_datas_fatura.py
+
+# Material de trabalho / rascunhos / assets de terceiros
+Planejamento/
+prototipo/
+project/
+arquivo/
+icon/
+CLAUDE.md
+.claude/
+
+# ---------------------------------------------------------------
+# Assinatura do APK: SEGREDO. Guarde uma cópia fora do computador.
+# ---------------------------------------------------------------
+*.keystore
+*.jks
+keystore.properties
+
+# APK vai em GitHub Releases, não no repositório
+*.apk
+*.aab
+
+# Build / ferramentas
+android/build/
+android/app/build/
+android/.gradle/
+android/.idea/
+android/local.properties
+android/.kotlin/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/

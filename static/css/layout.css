@@ -1,0 +1,168 @@
+/* Ver o aviso no topo de tokens.css: o tema visível é o par css/glass-*,
+   carregado depois deste arquivo e que sobrescreve a aparência daqui. */
+/* App shell — adapted from the mockup's own inline <style> block (the rules
+   scoped to each Android-frame preview there become the real, single,
+   full-viewport app shell here: one #app column, one persistent tab bar). */
+
+html, body { overscroll-behavior-y: contain; }
+
+#app {
+  position: relative;
+  height: 100vh; /* fallback for browsers without dvh support — without this, an
+    unsupported height:100dvh is simply ignored and #app falls back to sizing
+    itself off its content instead, so screens with less content visibly
+    shrink relative to fuller ones */
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.view {
+  display: none;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.view.active { display: flex; }
+
+.scr-header {
+  flex: none;
+  padding: 18px 18px 13px;
+  border-bottom: 2px solid var(--color-divider);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.scr-kicker {
+  font: 800 10px var(--font-heading);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--color-accent);
+}
+.scr-header h3 { margin: 2px 0 0; }
+
+.scr-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px 24px;
+}
+.view.has-fab .scr-scroll { padding-bottom: 88px; }
+
+.row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 0; border-bottom: 1px solid var(--color-divider);
+}
+.row:last-child { border-bottom: none; }
+.badge {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font: 800 12px var(--font-heading); color: #fff;
+}
+
+.fab-dock { position: relative; height: 0; flex: none; }
+.fab {
+  position: absolute; right: 16px; bottom: 16px;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--color-accent); border: none;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-md); cursor: pointer; z-index: 5;
+}
+.fab:hover { background: var(--color-accent-600); }
+
+#tabbar {
+  flex: none; height: 64px;
+  border-top: 2px solid var(--color-divider);
+  background: var(--color-bg);
+}
+.tabbar-row { display: flex; width: 100%; height: 100%; }
+.tabbar-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 6px 0; background: none; border: none; cursor: pointer;
+  font-family: var(--font-body);
+}
+.tabbar-btn span.label { font-size: 10px; letter-spacing: 0.02em; }
+
+.opt-card { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.month-nav {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.month-nav button { background: none; border: none; cursor: pointer; padding: 4px; display: flex; }
+.month-nav .month-label { font: 800 15px var(--font-heading); }
+
+.stat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  background: var(--color-divider); margin-bottom: 16px;
+}
+.stat-grid > div { background: var(--color-bg); padding: 12px; }
+.stat-grid .stat-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-neutral-500); }
+.stat-grid .stat-value { font: 800 16px var(--font-heading); }
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 24px 12px; border: 1px dashed var(--color-divider);
+  text-align: center;
+}
+.empty-state span { font-size: 12px; color: var(--color-neutral-500); }
+
+.loading-hint { padding: 24px 0; text-align: center; color: var(--color-neutral-500); font-size: 13px; }
+
+/* Desktop niceties: keep the whole thing centered as a phone-width column
+   with visible page background around it, instead of stretching full width. */
+@media (min-width: 520px) {
+  body { background: var(--color-neutral-900); display: flex; justify-content: center; }
+  #app { box-shadow: var(--shadow-lg); border-left: 1px solid var(--color-divider); border-right: 1px solid var(--color-divider); }
+}
+
+/* — Busca (view #busca) —
+   Só estrutura: flex/grid, espaçamento e o que a tela precisa pra ser usável.
+   Cor, raio, sombra e o material de vidro vivem em glass-components.css, como
+   em todo o resto (ver o cabeçalho de glass-tokens.css). Os raios abaixo saem
+   de var(--radius-*), que valem 0 no tema Modernist e arredondam no Glass —
+   o mesmo seletor serve aos dois. */
+.busca-bar { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.busca-lupa { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; pointer-events: none; }
+.busca-bar .input { flex: 1; min-width: 0; padding-left: 36px; -webkit-appearance: none; appearance: none; }
+.busca-bar .input::-webkit-search-decoration, .busca-bar .input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.busca-filtros-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 13px; height: 42px; }
+.busca-contador { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10.5px; font-weight: 700; }
+
+/* Painel de filtros: escondido por padrão, revelado por .aberto (busca.js). */
+.filtro-painel { display: none; margin-bottom: 12px; }
+.filtro-painel.aberto { display: block; }
+.filtro-bloco { margin-bottom: 13px; }
+.filtro-bloco > label, .filtro-bloco > div > label { display: block; margin-bottom: 6px; }
+.filtro-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: end; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; font: 600 12.5px var(--font-body); cursor: pointer; }
+.chips-ativos { margin-bottom: 12px; }
+
+.busca-aviso { margin: 8px 0; padding: 9px 12px; font-size: 12px; line-height: 1.4; }
+.busca-secao { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.busca-titulo { font: 600 14px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.busca-sub { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Quebra por categoria / mês a mês: rótulo | barra proporcional | valor. */
+.busca-quebra { margin: 10px 0 0; }
+.busca-quebra > summary { padding: 10px 12px; font: 600 12.5px var(--font-body); cursor: pointer; list-style: none; }
+.busca-quebra > summary::-webkit-details-marker { display: none; }
+.quebra-linha { display: grid; grid-template-columns: minmax(78px, 1fr) minmax(40px, 1.2fr) auto; align-items: center; gap: 9px; padding: 6px 12px; }
+.quebra-nome { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quebra-barra { height: 6px; overflow: hidden; }
+.quebra-barra i { display: block; height: 100%; }
+.quebra-valor { font: 700 12.5px var(--font-heading); text-align: right; white-space: nowrap; }
+.busca-quebra > summary { display: flex; align-items: center; gap: 7px; }
+.quebra-seta { display: flex; flex: none; }
+
+/* Fileira secundária da tabbar com mais de 5 itens: quebra em duas linhas de
+   três (a marca .duas-linhas vem de tabbar.js). Numa tela de 375px, 6 células
+   numa linha só dão ~55px cada, e a legenda mais longa ("Configurações") não
+   cabe nem reduzindo a fonte. */
+.tabbar-more-row.duas-linhas { flex-wrap: wrap; height: auto; }
+.tabbar-more-row.duas-linhas .tabbar-btn { flex: 0 0 33.3333%; height: 62px; }
+.quebra-cabecalho { padding: 10px 12px; font: 600 12.5px var(--font-body); }
+.busca-mais { margin-top: 10px; }

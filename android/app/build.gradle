@@ -1,0 +1,236 @@
+plugins {
+    id 'com.android.application'   // já traz o Kotlin embutido no AGP 9 — ver build.gradle da raiz
+    id 'com.chaquo.python'
+}
+
+// ---------------------------------------------------------------------------
+// O código Python NÃO mora aqui dentro
+// ---------------------------------------------------------------------------
+// Uma segunda cópia de app.py/static/templates dentro de android/ divergiria da
+// original na primeira correção — é a mesma armadilha que o CLAUDE.md descreve
+// pra "saídas = boletos + cartão + assinaturas" existir em dois lugares. Esta
+// tarefa espelha o projeto de verdade pra build/python-src a cada build, então
+// existe um arquivo só de cada coisa.
+//
+// A lista é de INCLUSÃO, e essa é a decisão de segurança do arquivo inteiro:
+// data/financeiro.db é o histórico financeiro completo mais os tokens do
+// Telegram/brapi/OpenRouter e a secret_key da sessão. Com uma lista de EXCLUSÃO,
+// qualquer pasta nova entraria no APK por padrão até alguém lembrar de excluí-la
+// — e "alguém lembrar" não é um mecanismo. Com allowlist, o que não está nomeado
+// abaixo simplesmente não existe pro APK.
+def raizProjeto = file("${rootDir}/..")
+
+// Versão: a fonte única é APP_VERSAO no app.py (o OTA compara com ela). 1.2.3 vira
+// versionCode 10203 — tem que crescer a cada release, senão o Android recusa a
+// atualização por cima.
+def appVersao = (file("${rootDir}/../app.py").text =~ /APP_VERSAO = "(\d+)\.(\d+)\.(\d+)"/)[0]
+def versaoNome = "${appVersao[1]}.${appVersao[2]}.${appVersao[3]}"
+def versaoCodigo = appVersao[1].toInteger() * 10000 + appVersao[2].toInteger() * 100 + appVersao[3].toInteger()
+
+// Chave de assinatura do release, FORA do git (ver PUBLICAR.md). Perder o
+// release.keystore = nenhum APK novo instala por cima do antigo, e quem já usa o
+// app teria que desinstalar (e perder os dados) pra atualizar.
+def assinatura = new Properties()
+def arqAssinatura = file("${rootDir}/keystore.properties")
+if (arqAssinatura.exists()) arqAssinatura.withInputStream { assinatura.load(it) }
+def destinoPython = layout.buildDirectory.dir("python-src")
+
+tasks.register('sincronizarPython', Sync) {
+    description = 'Espelha app.py, static/ e templates/ do projeto pra dentro do build.'
+    from(raizProjeto) {
+        include 'app.py'
+        // O gerador do banco de demonstração (Configurações → Demonstração chama
+        // povoar() daqui). Sem ele o modo demo existe na tela e falha no toque,
+        // só dentro do APK — que é justamente onde o app é mostrado pra alguém.
+        // Entra na allowlist com tranquilidade: é um script de dados inventados,
+        // sem nada do usuário dentro.
+        include 'criar_db_demo.py'
+        // Servido em /privacidade (o app renderiza o próprio .md, ver markdown_simples).
+        include 'PRIVACIDADE.md'
+        include 'static/**'
+        include 'templates/**'
+    }
+    into destinoPython
+
+    // Cinto e suspensório. Os includes acima já bastam, mas se um dia alguém
+    // afrouxar um deles ("static/**" virar "**"), isto ainda barra o banco. O
+    // preço de errar aqui é o extrato inteiro dentro de um APK que vai por
+    // WhatsApp pra outra pessoa — vale a redundância.
+    exclude 'data/**'
+    exclude '**/*.db'
+    exclude '**/*.db-*'
+    exclude '**/*.bak*'
+    exclude '**/__pycache__/**'
+}
+
+android {
+    namespace 'com.rena.financeiro'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.rena.financeiro'
+        minSdk 24
+        targetSdk 35
+        versionCode versaoCodigo
+        versionName versaoNome
+
+        // Só arm64: cobre qualquer aparelho Android dos últimos anos e evita
+        // empacotar três cópias do CPython. Se precisar rodar num emulador x86_64
+        // do Android Studio, acrescente "x86_64" aqui — cada ABI a mais engorda o
+        // APK em ~10 MB.
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    signingConfigs {
+        release {
+            if (arqAssinatura.exists()) {
+                storeFile file("${rootDir}/${assinatura['storeFile']}")
+                storePassword assinatura['storePassword']
+                keyAlias assinatura['keyAlias']
+                keyPassword assinatura['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig arqAssinatura.exists() ? signingConfigs.release : null
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    // O jvmTarget do Kotlin herda daqui sozinho no AGP 9 — por isso não há
+    // kotlinOptions nem bloco kotlin { }: os dois pertenciam ao plugin removido.
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Chaquopy — CPython dentro do APK
+// ---------------------------------------------------------------------------
+chaquopy {
+    defaultConfig {
+        // 3.12 porque é o que existe nesta máquina (/opt/homebrew/bin/python3.12) e
+        // o Chaquopy 17 exige que o buildPython tenha EXATAMENTE o mesmo major.minor
+        // do Python do app. O app.py compila em 3.12 (conferido) e não usa nada
+        // removido de lá pra cá — nem distutils, nem imp, nem datetime.utcnow.
+        version '3.12'
+        buildPython '/opt/homebrew/bin/python3.12'
+
+        pip {
+            // --------------------------------------------------------------
+            // ATENÇÃO: --no-deps vale pra TODAS as linhas abaixo
+            // --------------------------------------------------------------
+            // O Chaquopy não aceita opção do pip numa linha de `install` só —
+            // `install 'pdfplumber', '--no-deps'` morre com "Invalid pip install
+            // format". Opção do pip só existe em `options`, e vale pro bloco
+            // inteiro.
+            //
+            // Só que --no-deps é justamente o que precisamos pra UM pacote: o
+            // pdfplumber declara pypdfium2 como dependência obrigatória, e
+            // pypdfium2 não tem wheel de Android em lugar nenhum (404 no
+            // repositório do Chaquopy). Sem --no-deps o build morre ali.
+            //
+            // Com --no-deps global, o pip deixa de resolver dependência de
+            // qualquer pacote — então CADA UMA precisa estar listada aqui. A lista
+            // abaixo é o fecho completo resolvido pelo pip pra Python 3.12
+            // (`pip install --dry-run --ignore-installed --report`), menos o
+            // pypdfium2.
+            //
+            // O QUE ISSO CUSTA, e é o motivo de este comentário ser longo: tirar
+            // uma linha daqui NÃO quebra o build. Quebra o app abrindo no celular,
+            // com ImportError. Se acrescentar dependência nova ao projeto, refaça o
+            // fecho em vez de adivinhar.
+            options '--no-deps'
+
+            // Flask e o que ele importa
+            install 'flask==3.0.3'
+            install 'werkzeug'
+            install 'jinja2'
+            install 'markupsafe'      // nativo — wheel no repositório do Chaquopy
+            install 'itsdangerous'
+            install 'click'
+            install 'blinker'
+
+            // Leitura de PDF (importar fatura e relatório)
+            install 'pdfplumber'      // sem pypdfium2: ver abaixo
+            install 'pdfminer.six'
+            install 'charset-normalizer'
+            install 'cryptography'    // nativo — wheel no Chaquopy
+            install 'cffi'            // nativo — exigido pelo cryptography
+            install 'pycparser'       // puro Python — exigido pelo cffi
+            install 'pillow'          // nativo — wheel no Chaquopy
+
+            // --------------------------------------------------------------
+            // As bibliotecas C que os wheels de Android exigem
+            // --------------------------------------------------------------
+            // Estes três NÃO existem no PyPI — são empacotamentos que só o
+            // repositório do Chaquopy tem, e são o que carrega o .so de verdade
+            // (libffi.so, libjpeg.so, libfreetype.so) pra dentro do APK.
+            //
+            // Com resolução normal de dependência eles viriam sozinhos: os wheels
+            // os declaram em Requires-Dist. Com --no-deps ligado, não vêm — e o
+            // build passa igual, porque falta de biblioteca nativa só aparece no
+            // dlopen, ou seja, no celular.
+            //
+            // Foi exatamente o que aconteceu: primeira instalação no S23 Ultra
+            // morreu na abertura com
+            //   ImportError: dlopen failed: library "libffi.so" not found:
+            //   needed by .../_cffi_backend.so
+            // vindo de app.py:24 (import pdfplumber) -> pdfminer -> cryptography
+            // -> cffi. O libjpeg/freetype do pillow seria o crash seguinte.
+            //
+            // Pra descobrir o que falta sem adivinhar, leia o Requires-Dist dos
+            // wheels já baixados:
+            //   grep -h "^Requires-Dist" app/build/python/pip/debug/**/METADATA
+            install 'chaquopy-libffi'     // exigido por cffi
+            install 'chaquopy-libjpeg'    // exigido por pillow
+            install 'chaquopy-freetype'   // exigido por pillow
+
+            // pypdfium2 fica DE FORA de propósito. O pdfplumber o declara como
+            // obrigatório, mas ele só serve pra renderizar página como imagem
+            // (page.to_image()), e este app só extrai texto e palavras com posição
+            // x/y. Medido: abrir um PDF e chamar extract_text()/extract_words()
+            // nunca coloca 'pypdfium2' em sys.modules. Se alguém chamar to_image()
+            // no backend um dia, isto quebra em runtime — e o lugar de descobrir é
+            // este comentário, não o crash.
+        }
+    }
+
+    sourceSets {
+        getByName('main') {
+            srcDir destinoPython          // o espelho, nunca uma cópia versionada
+            srcDir 'src/main/python'      // servidor.py, a ponte com o Kotlin
+        }
+    }
+}
+
+// O espelho tem que existir antes de o Chaquopy empacotar os fontes.
+//
+// `preBuild` sozinho NÃO basta, e o Gradle 9 falha por causa disso em vez de
+// deixar passar: a tarefa do Chaquopy que lê build/python-src (mergeXPythonSources)
+// precisa declarar que depende de quem ESCREVE essa pasta. Sem o vínculo direto,
+// o Gradle não tem como garantir a ordem entre as duas e recusa a configuração.
+//
+// O nome da tarefa carrega a variante (mergeDebugPythonSources,
+// mergeReleasePythonSources), então casa por padrão em vez de citar uma só — senão
+// `assembleRelease` quebraria com o mesmo erro daqui a meses.
+tasks.matching { it.name ==~ /merge.*PythonSources/ }.configureEach {
+    dependsOn 'sincronizarPython'
+}
+tasks.named('preBuild') { dependsOn 'sincronizarPython' }
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core-ktx:1.15.0'   // ViewCompat/WindowInsetsCompat
+    implementation 'androidx.activity:activity-ktx:1.9.3'
+    // Os quatro timers do systemd (deploy/*.timer) viram trabalho agendado aqui.
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    // A tranca de abertura (Biometria.kt). Traz o androidx.fragment junto — que já
+    // vinha pelo appcompat —, e é ele que o BiometricPrompt exige: por isso a
+    // MainActivity é FragmentActivity, e não ComponentActivity.
+    implementation 'androidx.biometric:biometric:1.1.0'
+}

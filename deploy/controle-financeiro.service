@@ -1,0 +1,14 @@
+[Unit]
+Description=Controle Financeiro Pessoal (Flask)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/controle-financeiro-v3
+ExecStart=/usr/bin/python3 /opt/controle-financeiro-v3/app.py
+Restart=on-failure
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

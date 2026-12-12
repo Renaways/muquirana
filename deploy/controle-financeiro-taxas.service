@@ -1,0 +1,7 @@
+[Unit]
+Description=Controle Financeiro — atualização de CDI/IPCA do mês corrente
+After=controle-financeiro.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/controle-financeiro-v3/deploy/atualizar_taxas.sh

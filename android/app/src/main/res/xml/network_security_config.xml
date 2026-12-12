@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O Android 9+ bloqueia HTTP em texto claro por padrão, e o servidor deste app
+     é HTTP em 127.0.0.1. A saída preguiçosa seria usesCleartextTraffic="true" no
+     manifesto, que libera texto claro pra QUALQUER host — inclusive as chamadas
+     de rede externa, que hoje são todas HTTPS e devem continuar sendo. Aqui a
+     exceção é só pro próprio aparelho. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

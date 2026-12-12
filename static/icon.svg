@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" fill="#131211"/>
+  <rect x="4" y="4" width="56" height="56" fill="#ec3013"/>
+  <text x="32" y="42" font-family="Archivo, system-ui, sans-serif" font-size="26" font-weight="800" fill="#f8f4f4" text-anchor="middle">CF</text>
+</svg>

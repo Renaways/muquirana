@@ -1,0 +1,25 @@
+<!-- Camada MONOCROMÁTICA: o que o Android 13+ desenha quando os "ícones
+     temáticos" estão ligados. O sistema joga a cor fora e repinta a silhueta
+     com a do papel de parede, então aqui só entra o cifrão — o disco, sendo
+     tinta também, viraria um borrão sólido com o cifrão sumido dentro dele.
+     Mesmo raciocínio do ic_notificacao.xml.
+
+     Sem o disco em volta, o cifrão pode crescer: é o mesmo desenho da camada
+     de frente com 1,05 de escala em vez de 0,83 (tinta num raio de 27,8, ainda
+     dentro dos 36 da zona segura). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M64,39.3 A11.55,11.55 0 1 0 50.05,55.93 L57.95,52.07 A11.55,11.55 0 1 1 44,68.7"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7.35"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,29.85 L54,78.15"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7.35"
+        android:strokeLineCap="round" />
+</vector>

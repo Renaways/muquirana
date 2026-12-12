@@ -1,0 +1,26 @@
+<!-- Variante REDONDA do Android 7.1 (o android:roundIcon do manifesto). É
+     idêntica à irmã porque o desenho JÁ é um disco: não há canto pra arredondar.
+     Existe como arquivo próprio porque o launcher do 7.1 pede este nome quando
+     o tema dele é redondo; do Android 8 em diante quem manda é a máscara do
+     sistema e os dois deixam de ser lidos.
+
+     Ícone do Android 7 (minSdk é 24 e o adaptativo só existe do 26 em diante).
+     Aqui não há máscara nem camada de fundo: o desenho é o ícone inteiro, e os
+     cantos ficam transparentes — que é o formato do PNG de origem.
+
+     Em vez de repetir o desenho, reusa a camada de frente com margem NEGATIVA:
+     sem máscara pra recortar, o disco de raio 36,5 (dos 54 da meia-moldura)
+     ficaria pequeno demais no meio do ícone. -6dp de cada lado ampliam a arte
+     em 1,25, e o disco passa a ocupar ~84% da largura — a folga que um ícone
+     antigo espera. A margem é em dp, e não fração, porque `android:inset`
+     (os quatro lados numa linha só) é API 26: aqui os quatro vão separados.
+
+     Fica em mipmap-anydpi, sem o -v26 do irmão adaptativo: do Android 8 em
+     diante o outro ganha, e este só é lido no 7. Sem qualificador de densidade
+     porque é vetor — um arquivo serve qualquer tela. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_foreground"
+    android:insetLeft="-6dp"
+    android:insetTop="-6dp"
+    android:insetRight="-6dp"
+    android:insetBottom="-6dp" />

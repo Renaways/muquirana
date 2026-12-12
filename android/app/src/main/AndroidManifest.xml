@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- INTERNET é exigido mesmo pra falar com 127.0.0.1: o Android trata
+         qualquer socket como rede. As chamadas externas (Banco Central, brapi,
+         Telegram, OpenRouter) também passam por aqui, e todas são opcionais. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Notificação do sistema (Configurações → Notificações → "Neste
+         aparelho"). Só é PEDIDA em runtime do Android 13 em diante; abaixo
+         disso a declaração basta. Ver Notificacoes.kt pro porquê de existir um
+         caminho nativo: a WebView não implementa a Notification API, então o
+         módulo web do app não roda dentro do APK. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Atualização OTA (Atualizacao.kt): entregar o APK novo ao instalador. O
+         Android ainda pede a confirmação da pessoa a cada instalação. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/TemaApp">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.arquivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/arquivos" />
+        </provider>
+    </application>
+</manifest>

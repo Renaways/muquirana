@@ -1,0 +1,12 @@
+{
+  "name": "Muquirana",
+  "short_name": "Muquirana",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#131211",
+  "theme_color": "#131211",
+  "icons": [
+    { "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

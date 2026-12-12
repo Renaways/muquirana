@@ -1,0 +1,49 @@
+<!-- Camada de FRENTE do ícone do app: o disco e o cifrão.
+     Refeito em vetor a partir de icon/GTA-Money-Cash-Stack-PNG.png — não é
+     aquele PNG convertido. Dois motivos: o arquivo tem uma marca d'água em
+     listras diagonais do site de onde veio (alfa 10 de 255, invisível na tela
+     e presente em 36 mil pixels), e nele o cifrão é um FURO transparente no
+     disco, não um desenho — reaproveitá-lo deixaria a cor de fundo vazar pelo
+     meio do "S" a cada troca de paleta do launcher.
+
+     A moldura é a do ícone adaptativo: 108x108, das quais o launcher só mostra
+     os 72x72 CENTRAIS, recortados pela máscara que ELE escolhe (círculo no
+     Pixel, squircle no One UI, quadrado em outros). O disco tem raio 36,5 —
+     meio ponto a mais que os 36 da máscara redonda, pra encostar na borda sem
+     deixar um fio da camada de fundo aparecendo; nas máscaras não redondas é
+     justamente esse fundo que aparece nos cantos, e é o que faz o círculo
+     continuar sendo lido como círculo.
+
+     O cifrão é TRAÇO, não contorno preenchido: são duas voltas de raio 9,13 em
+     volta de (54,46,9) e (54,61,1), a diagonal que as liga e a haste vertical.
+     Desenhado assim, o peso das letras se ajusta em strokeWidth e nada precisa
+     ser redesenhado. A tinta toda cabe num raio de 22 a partir do centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path android:pathData="M54,17.5 A36.5,36.5 0 1 1 53.9,17.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54" android:startY="17.5"
+                android:endX="54"   android:endY="90.5"
+                android:startColor="@color/ic_launcher_disco_topo"
+                android:endColor="@color/ic_launcher_disco_base" />
+        </aapt:attr>
+    </path>
+
+    <path
+        android:pathData="M61.91,42.38 A9.13,9.13 0 1 0 50.88,55.52 L57.12,52.48 A9.13,9.13 0 1 1 46.09,65.62"
+        android:strokeColor="@color/ic_launcher_cifrao"
+        android:strokeWidth="5.81"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,34.91 L54,73.09"
+        android:strokeColor="@color/ic_launcher_cifrao"
+        android:strokeWidth="5.81"
+        android:strokeLineCap="round" />
+</vector>

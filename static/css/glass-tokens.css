@@ -1,0 +1,242 @@
+/* ============================================================================
+   LIQUID GLASS — tokens
+   ----------------------------------------------------------------------------
+   Este é o tema visual do app. Carrega DEPOIS de tokens.css/base.css/layout.css
+   e sobrescreve o tema "Modernist" anterior (cantos retos, superfícies opacas)
+   pelo material de vidro do iOS 26.
+
+   A sobreposição é proposital, e não uma fusão: os três arquivos originais
+   continuam definindo estrutura e as classes de componente, e este par só
+   repinta. Isso mantém o tema anterior recuperável — tirar os dois <link> de
+   glass-* do index.html devolve o visual Modernist inteiro — ao custo de alguns
+   elementos serem estilizados duas vezes. Se um dia o Modernist não for mais
+   necessário, dá pra fundir as camadas; até lá, não edite cor/raio/sombra nos
+   arquivos antigos esperando ver efeito: quem manda é este par.
+
+   O material de vidro depende de três coisas acontecendo juntas:
+     1. um fundo colorido e vivo por baixo (as "blobs" abaixo) — sem isso não há
+        nada pra refratar e o vidro vira só um cinza translúcido;
+     2. backdrop-filter: blur + saturate — a lente propriamente dita;
+     3. uma borda especular de 1px mais clara em cima que embaixo — é a borda que
+        vende o efeito, mais até que o blur.
+   ========================================================================== */
+
+/* Inter variável (400–700) — o substituto da SF Pro fora de Apple. Ver a nota
+   de tipografia abaixo. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap');
+
+:root {
+  /* — tipografia —
+     A referência é a SF Pro, e boa parte do "parece iOS" vem dela. Em Mac e
+     Safari o -apple-system entrega a SF Pro real, que é sempre a melhor opção.
+     Fora do ecossistema Apple ele é ignorado, e aí entra a Inter — desenhada
+     justamente como equivalente da SF e importada acima. Sem esse import a
+     Inter só valia se estivesse instalada na máquina (quase nunca está) e o
+     tema caía em Roboto/Segoe UI, que têm outra personalidade.
+     A Archivo 800 do tema anterior era pesada demais pro peso ótico do vidro. */
+  --font-heading: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --font-heading-weight: 700;
+
+  /* — paleta —
+     As três cores da marca continuam as mesmas (laranja/azul/verde); mudou o
+     papel delas: agora também pintam o fundo que o vidro refrata. */
+  --color-bg: #07070a;
+  --color-surface: rgba(255, 255, 255, 0.07);
+  --color-text: #f5f5f7;
+  --color-divider: rgba(255, 255, 255, 0.11);
+
+  /* Cinzas re-mapeados pra leitura sobre vidro (os views passam
+     var(--color-neutral-XXX) inline, então re-definir aqui já os alcança). */
+  --color-neutral-100: #f5f5f7;
+  --color-neutral-200: #e3e3e8;
+  --color-neutral-300: #c7c7cf;
+  --color-neutral-400: #a1a1aa;
+  --color-neutral-500: #8e8e93;
+  --color-neutral-600: #7c7c85;
+  --color-neutral-700: rgba(255, 255, 255, 0.16);
+  --color-neutral-800: rgba(255, 255, 255, 0.09);
+  --color-neutral-900: #07070a;
+
+  /* Acentos levemente mais luminosos: sobre vidro translúcido a cor perde
+     saturação aparente, então o laranja original ficava abafado. */
+  --color-accent: #ff5f45;
+  --color-accent-2: #32d8d8;
+  --color-accent-3: #7ad16a;
+
+  /* Degraus das escalas que os views usam INLINE (var(--color-accent-400) etc.).
+     Os valores originais foram calculados pra fundo opaco quase preto; sobre
+     vidro translúcido eles perdem saturação aparente e ficam lavados, então cada
+     degrau usado sobe em luminosidade e croma. Os degraus não listados continuam
+     vindo de tokens.css. */
+  --color-accent-300: #ffb3a4;
+  --color-accent-400: #ff8f7d;   /* valores negativos, linha do gráfico, links */
+  --color-accent-500: #ff5f45;   /* preenchimento de barras */
+  --color-accent-600: #f04527;
+  --color-accent-2-400: #4fe3e3; /* azul dos gráficos de patrimônio */
+  --color-accent-2-500: #32d8d8;
+  --color-accent-3-400: #5ed77c; /* verde de marca (grupo "Fundos", ícones) */
+  --color-accent-3-500: #3fc963;
+
+  /* — verde de entrou / vermelho de saiu —
+     Separados do acento DE PROPÓSITO. Antes, valor negativo era pintado com
+     var(--color-accent-400): funcionava só porque o acento era coral. Com a cor
+     de destaque configurável (ver Configurações → Aparência), escolher azul
+     deixava prejuízo em azul — o número perdia o significado justamente na cor
+     que era pra carregá-lo.
+     Os valores abaixo são exatamente os que estavam em uso, então nada muda de
+     aparência enquanto ninguém escolhe outra cor de destaque. Quando alguém
+     escolhe, o servidor recalcula estes quatro afastando-os do acento (ver
+     cores_semanticas em app.py) — verde continua verde, vermelho continua
+     vermelho, mas dá pra distinguir do resto da tela. */
+  --color-positivo: #5ed77c;
+  --color-positivo-forte: #3fc963;
+  --color-negativo: #ff8f7d;
+  --color-negativo-forte: #ff6b5e;
+
+  /* — material de vidro —
+     Dois níveis: "chrome" (header/tabbar/modal — fixos, aguentam blur alto) e
+     "card" (rola na tela, blur menor por performance). */
+  --glass-blur: 30px;
+  --glass-blur-card: 18px;
+  --glass-sat: 190%;
+
+  /* Gradientes (e não cores) de propósito: no shorthand `background` só a ÚLTIMA
+     camada pode ser cor, então uma cor pura aqui tornaria inválida qualquer
+     regra `background: var(--glass-fill), var(--glass-scrim-card)` — e a
+     declaração inteira seria descartada, derrubando o vidro junto. */
+  --glass-fill: linear-gradient(rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.075));
+  --glass-fill-strong: linear-gradient(rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.13));
+  --glass-fill-sunken: rgba(0, 0, 0, 0.22);
+
+  /* Base escura POR BAIXO do vidro translúcido. Sem ela, uma barra com 8% de
+     branco por cima de um gráfico colorido simplesmente assume a cor do gráfico
+     (a tabbar ficava verde-limão em cima das barras de rendimento e o texto
+     sumia). O iOS faz o mesmo: o material tem tinta própria, não é só blur.
+     Quanto mais a superfície flutua sobre conteúdo arbitrário, mais scrim. */
+  --glass-scrim-chrome: rgba(16, 16, 20, 0.6);  /* tabbar, header, toast */
+  --glass-scrim-card: rgba(10, 10, 14, 0.26);   /* cards, sobre o fundo de blobs */
+  --glass-sat-chrome: 150%; /* saturação menor no chrome: 190% deixava a cor do
+                               conteúdo de baixo vazar forte demais */
+
+  /* Borda especular: clara no topo-esquerda (luz vinda de cima), quase sumindo
+     no meio, e um resto de brilho embaixo — é o "edge lensing" do iOS. */
+  --glass-rim: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.6) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    rgba(255, 255, 255, 0.03) 52%,
+    rgba(255, 255, 255, 0.1) 78%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  --glass-rim-accent: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.2) 30%,
+    rgba(255, 255, 255, 0.06) 55%,
+    rgba(255, 255, 255, 0.35) 100%
+  );
+
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --glass-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --glass-shadow-lg: 0 26px 70px rgba(0, 0, 0, 0.6), 0 6px 18px rgba(0, 0, 0, 0.4);
+  --shadow-sm: var(--glass-shadow-sm);
+  --shadow-md: var(--glass-shadow);
+  --shadow-lg: var(--glass-shadow-lg);
+
+  /* — raios concêntricos —
+     Regra do iOS: raio externo = raio interno + padding. Os valores abaixo já
+     estão na proporção certa pros paddings usados nos componentes. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 26px;
+  --radius-card: 22px;
+  --radius-sheet: 34px;
+  --radius-pill: 999px;
+
+  /* Curva de mola do iOS — desaceleração longa, sem overshoot exagerado. */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* — durações —
+     Duas famílias, e a diferença entre elas não é estética: é o que separa uma
+     interface confortável de uma travada.
+
+     REAÇÃO: o que responde a um toque. Tem que ser quase instantâneo, senão o
+     app parece lento — foi o caso da barra inferior a 0,42s. Não cresce.
+     CHEGADA: o que toca sozinho quando uma tela ou um gráfico aparece. Ninguém
+     está esperando por isso, então pode ser generoso e dar o que ver. */
+  --tabbar-dur: 0.26s;   /* reação — a altura e o atraso do raio dependem deste
+                            valor exato; se divergirem, o canto muda de forma na
+                            hora errada */
+
+  --dur-entrada: 0.62s;  /* chegada: cascata de cards, linhas, FAB, badge */
+  --passo-cascata: 70ms; /* intervalo entre um item e o próximo na cascata */
+  --dur-grafico: 1.5s;   /* chegada: traço dos gráficos de linha */
+  --dur-donut: 1.15s;    /* chegada: giro do donut */
+  --dur-barra: 0.85s;    /* chegada: barras crescendo */
+}
+
+/* ---------------------------------------------------------------------------
+   Fundo vivo — o que o vidro refrata.
+   Quatro blobs desfocadas nas cores da marca, flutuando devagar. Ficam em
+   position:fixed atrás de #app (que vira transparente em glass-components.css).
+   As quatro <div> que ativam isso moram no index.html; sem elas o vidro desfoca
+   preto chapado e o efeito some.
+   ------------------------------------------------------------------------- */
+body {
+  background: var(--color-bg);
+  font-family: var(--font-body);
+  letter-spacing: -0.01em;
+}
+
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Base escura levemente azulada + um véu radial no topo, pra que mesmo as
+     áreas sem blob não fiquem preto chapado. */
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(90, 90, 130, 0.22), transparent 60%),
+    var(--color-bg);
+}
+
+.app-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.app-blob.b1 {
+  width: 62vmin; height: 62vmin; top: -14vmin; left: -18vmin;
+  background: radial-gradient(circle, var(--color-accent) 0%, transparent 70%);
+  animation: bg-float-1 24s var(--ease-ios) infinite alternate;
+}
+.app-blob.b2 {
+  width: 56vmin; height: 56vmin; top: 22vmin; right: -20vmin;
+  background: radial-gradient(circle, var(--color-accent-2) 0%, transparent 70%);
+  animation: bg-float-2 30s var(--ease-ios) infinite alternate;
+  opacity: 0.42;
+}
+.app-blob.b3 {
+  width: 70vmin; height: 70vmin; bottom: -24vmin; left: -10vmin;
+  background: radial-gradient(circle, var(--color-accent-3) 0%, transparent 70%);
+  animation: bg-float-3 34s var(--ease-ios) infinite alternate;
+  opacity: 0.3;
+}
+.app-blob.b4 {
+  width: 46vmin; height: 46vmin; bottom: 6vmin; right: -12vmin;
+  background: radial-gradient(circle, #8a5cff 0%, transparent 70%);
+  animation: bg-float-1 28s var(--ease-ios) infinite alternate-reverse;
+  opacity: 0.32;
+}
+
+@keyframes bg-float-1 { to { transform: translate3d(14vmin, 10vmin, 0) scale(1.15); } }
+@keyframes bg-float-2 { to { transform: translate3d(-16vmin, 14vmin, 0) scale(0.9); } }
+@keyframes bg-float-3 { to { transform: translate3d(12vmin, -12vmin, 0) scale(1.1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-blob { animation: none; }
+}

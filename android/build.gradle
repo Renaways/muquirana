@@ -1,0 +1,15 @@
+// Versões conferidas contra o changelog do Chaquopy em 27/08/2026:
+// 17.0.0 (dez/2025) suporta AGP 9.0–9.2 e Python 3.10–3.14.
+// Se você instalar um Android Studio mais novo e o AGP não bater, o erro do
+// Gradle diz a faixa aceita — é o único lugar a mexer.
+plugins {
+    id 'com.android.application' version '9.0.0' apply false
+    id 'com.chaquo.python' version '17.0.0' apply false
+}
+
+// Não há plugin do Kotlin declarado aqui, e isso é de propósito. O AGP 9.0 passou
+// a trazer Kotlin EMBUTIDO e ligado por padrão — aplicar o
+// 'org.jetbrains.kotlin.android' por cima faz os dois tentarem registrar a
+// extensão 'kotlin' e o sync morre com "Cannot add extension with name 'kotlin'".
+// Foi exatamente o erro do primeiro sync deste projeto. A versão do Kotlin passa a
+// ser a que o AGP escolhe.

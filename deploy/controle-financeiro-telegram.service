@@ -1,0 +1,7 @@
+[Unit]
+Description=Controle Financeiro — alerta de vencimento via Telegram
+After=controle-financeiro.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/controle-financeiro-v3/deploy/notificar.sh vencimentos

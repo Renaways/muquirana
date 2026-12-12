@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que o FileProvider pode expor: só a pasta do APK de atualização (Atualizacao.kt). -->
+<paths>
+    <cache-path name="atualizacao" path="atualizacao/" />
+</paths>
