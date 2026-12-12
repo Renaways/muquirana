@@ -85,7 +85,7 @@ def test_transferencia_invalida(client):
 
 def test_anexo_de_lancamento(client, meses):
     lid = client.post("/api/lancamentos", json={"month_id": meses[1]["id"], "tipo": "assinatura",
-                                                "descricao": "Claude", "valor": 100}).get_json()["id"]
+                                                "descricao": "Figma", "valor": 100}).get_json()["id"]
     r = client.post(f"/api/lancamentos/{lid}/anexos", data={"file": (io.BytesIO(b"%PDF-1.4"), "recibo.pdf")},
                     content_type="multipart/form-data")
     assert r.status_code == 200

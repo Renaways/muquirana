@@ -1187,7 +1187,7 @@ label.ajuste-linha:focus-within { background: rgb(var(--ink-rgb) / 0.04); }
    Contraparte da seção 20 de glass-components.css. O miolo de cada etapa é a
    lista agrupada da seção 18 daqui, já pronta; o que precisa existir nos DOIS
    temas é a moldura — sem ela a tela de boas-vindas fica sem estrutura nenhuma
-   neste tema, que é a armadilha descrita no CLAUDE.md.
+   neste tema.
 
    Mesma estrutura, material do One UI: chapado em vez de translúcido, raio
    grande, e o traço da etapa atual no azul do tema.

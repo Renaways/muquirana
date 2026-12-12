@@ -25,7 +25,7 @@ const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
                "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 // `view` é pra onde a linha leva ao ser tocada — cada tipo de lançamento mora
-// numa tela diferente, mas todos na mesma tabela (ver CLAUDE.md).
+// numa tela diferente, mas todos na mesma tabela.
 const TIPOS = [
   { key: "entrada", label: "Entradas", view: "entradas", icon: "arrow-down-circle" },
   { key: "cartao", label: "Cartão", view: "cartao", icon: "credit-card" },
@@ -569,8 +569,8 @@ function mesCurto(nome, ano) {
 }
 
 // O mesmo campo de mês, com o DIA na frente quando a linha sabe em que dia a compra
-// foi feita (`data_compra`, preenchida pelo import de fatura — ver a seção "Import
-// de fatura em PDF" no CLAUDE.md): "17/Ago/2026" no lugar de "Ago/2026".
+// foi feita (`data_compra`, preenchida pelo import de fatura, ver
+// parse_fatura_pdf_transacoes em app.py): "17/Ago/2026" no lugar de "Ago/2026".
 //
 // Vai no campo que já existe, e não como um pedaço novo do subtítulo, por dois
 // motivos. O subtítulo é cortado com reticências numa tela de 375px, e o mês é o

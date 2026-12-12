@@ -23,7 +23,7 @@
 //
 // 3. AS FOLHAS DE APARÊNCIA SÃO AS MESMAS DE CONFIGURAÇÕES, importadas de lá em
 //    vez de reescritas. A folha de cor carrega a lógica de prévia e desfazer que
-//    o CLAUDE.md descreve em detalhe; uma segunda cópia dela divergiria na
+//    configuracoes.js documenta; uma segunda cópia dela divergiria na
 //    primeira correção. O efeito colateral é bom: as duas linhas que a pessoa vê
 //    aqui são as mesmas que ela vai reencontrar em Configurações depois.
 //

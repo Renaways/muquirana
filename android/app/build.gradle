@@ -7,8 +7,8 @@ plugins {
 // O código Python NÃO mora aqui dentro
 // ---------------------------------------------------------------------------
 // Uma segunda cópia de app.py/static/templates dentro de android/ divergiria da
-// original na primeira correção — é a mesma armadilha que o CLAUDE.md descreve
-// pra "saídas = boletos + cartão + assinaturas" existir em dois lugares. Esta
+// original na primeira correção — é a mesma armadilha de
+// "saídas = boletos + cartão + assinaturas" existir em dois lugares. Esta
 // tarefa espelha o projeto de verdade pra build/python-src a cada build, então
 // existe um arquivo só de cada coisa.
 //

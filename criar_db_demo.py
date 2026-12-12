@@ -9,8 +9,8 @@ Na maior parte das vezes não é preciso rodar isto à mão: Configurações →
 Demonstração liga o modo demo direto na tela, e ele chama povoar() daqui mesmo (um
 gerador só, não dois). Este script continua servindo pra gerar o arquivo avulso —
 pra inspecionar, ou pra carregar em Configurações → Backup → "Restaurar de um
-arquivo". O restore preserva usuário e senha DESTA instalação (ver Data safety no
-CLAUDE.md), então a demo entra sem trocar seu login — e é por isso que este script
+arquivo". O restore preserva usuário e senha DESTA instalação
+(ver /api/restore em app.py), então a demo entra sem trocar seu login — e é por isso que este script
 não grava credencial nenhuma no arquivo.
 
 Três decisões que valem ser lidas antes de mexer:

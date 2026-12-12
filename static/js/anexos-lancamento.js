@@ -1,5 +1,5 @@
-// Arquivos presos a um lançamento — NF-e emitida, recibo de ferramenta (Claude,
-// Adobe), comprovante. Um bloco só, encaixado nos modais de edição de Entradas,
+// Arquivos presos a um lançamento — NF-e emitida, recibo de ferramenta (Adobe,
+// Figma), comprovante. Um bloco só, encaixado nos modais de edição de Entradas,
 // Pagamentos, Cartão e Assinaturas (rotas /api/lancamentos/<id>/anexos em app.py).
 import { get, postForm, del } from "./api.js";
 import { escapeHtml } from "./format.js";

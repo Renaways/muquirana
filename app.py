@@ -314,7 +314,7 @@ def init_db(caminho=None):
             criado_em TEXT
         );
 
-        -- NF-e emitida, recibo de ferramenta (Claude, Adobe), comprovante: arquivos
+        -- NF-e emitida, recibo de ferramenta (Adobe, Figma), comprovante: arquivos
         -- presos a um lançamento. Tabela própria porque `anexos` exige equipamento.
         -- Vários por lançamento (a nota E o comprovante de pagamento).
         CREATE TABLE IF NOT EXISTS anexos_lancamento (
@@ -2824,8 +2824,8 @@ def import_extrato():
 # ASSINATURAS_CONHECIDAS — um serviço importado como 'cartao' no mês passado é
 # classificado como 'assinatura' assim que entra na lista, e a fatura seguinte o
 # reimportava como se fosse outro gasto. Aconteceu de verdade: no banco real havia
-# "Anthropic* Claude Sub" gravado como assinatura (marcado à mão) e a reimportação
-# inseria a mesma cobrança de R$ 114,48 de novo, como cartão.
+# "Adobe *Creative Cloud" gravado como assinatura (marcado à mão) e a reimportação
+# inseria a mesma cobrança de R$ 100,00 de novo, como cartão.
 #
 # 'entrada' fica SOZINHA de propósito: um estorno de R$ 167,04 e a compra de R$
 # 167,04 que ele devolve têm a mesma descrição, o mesmo mês e o mesmo valor — só o
@@ -6659,7 +6659,7 @@ def excluir_nota(nota_id):
 
 @app.route("/api/recibos")
 def listar_recibos():
-    """Todo arquivo anexado a um lançamento (recibo do Claude, da Adobe, comprovante),
+    """Todo arquivo anexado a um lançamento (recibo da Adobe, do Figma, comprovante),
     numa lista só — a aba "Recibos" da tela de Notas."""
     ano = request.args.get("ano", type=int)
     q = """SELECT a.id, a.nome, a.mime, a.tamanho, a.criado_em, l.id lancamento_id, l.tipo, l.descricao,

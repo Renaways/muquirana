@@ -119,7 +119,7 @@ de fora por padrão, em vez de entrar até alguém lembrar de excluí-la. As lin
 `exclude` que vêm depois são redundância deliberada.
 
 Quem instalar o APK começa com banco vazio, cria a própria conta na primeira
-abertura e cai na tela de boas-vindas (ver *Primeiro uso* no `CLAUDE.md`).
+abertura e cai na tela de boas-vindas.
 
 ## As tarefas agendadas
 

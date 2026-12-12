@@ -13,7 +13,7 @@ import { acoesCardsHtml, bindAcoesCards } from "../acoes.js";
 // - Emitidas: as notas que a empresa emitiu. Cada uma é também a ENTRADA de
 //   faturamento do mês (o servidor cria e mantém o lançamento — ver salvar_nota
 //   em app.py), então o Dashboard e o Faturamento já a contam.
-// - Recibos: todo arquivo anexado a um lançamento (recibo do Claude, da Adobe,
+// - Recibos: todo arquivo anexado a um lançamento (recibo da Adobe, do Figma,
 //   comprovante de compra no cartão corporativo), numa lista só. Quem anexa é o
 //   modal da própria compra/assinatura; aqui só se encontra.
 // A aba e o ano vão no hash (?aba=recibos&ano=2026), como no Simuladores.
